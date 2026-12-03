@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"bak-chang-khom-backend/crud"
 	"bak-chang-khom-backend/database"
 	"bak-chang-khom-backend/handler"
 )
@@ -36,8 +37,10 @@ func main() {
 		}
 	}()
 
-	// collection := client.Database(DATABASE_NAME).Collection(COLLECTION_NAME)
+	collection := client.Database(DATABASE_NAME).Collection(COLLECTION_NAME)
 	router := handler.NewRouter()
+	save_crud := crud.NewSaveData(collection)
+	save_crud.Register(router)
 
 	// Start Server
 	StartServer(router)
@@ -58,6 +61,7 @@ func StartServer(handler http.Handler) {
 		fmt.Println("Server start at port ", server.Addr)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			fmt.Fprintf(os.Stderr, "Server Error: %v\n", err)
+			os.Exit(1)
 		}
 	}()
 	<-ctx.Done()
