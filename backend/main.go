@@ -36,17 +36,16 @@ func main() {
 		}
 	}()
 
-	collection := client.Database(DATABASE_NAME).Collection(COLLECTION_NAME)
-	handler := handler.NewHandler()
-	handler.SaveDatas = collection
+	// collection := client.Database(DATABASE_NAME).Collection(COLLECTION_NAME)
+	router := handler.NewRouter()
 
 	// Start Server
-	StartServer(handler.Mux)
+	StartServer(router)
 }
 
-func StartServer(mux *http.ServeMux) {
+func StartServer(handler http.Handler) {
 	server := &http.Server{
-		Handler:           mux,
+		Handler:           handler,
 		Addr:              ":8081",
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       1 * time.Second,
