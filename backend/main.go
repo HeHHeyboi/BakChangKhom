@@ -40,8 +40,13 @@ func main() {
 	handler := handler.NewHandler()
 	handler.SaveDatas = collection
 
+	// Start Server
+	StartServer(handler.Mux)
+}
+
+func StartServer(mux *http.ServeMux) {
 	server := &http.Server{
-		Handler:           handler.Mux,
+		Handler:           mux,
 		Addr:              ":8081",
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       1 * time.Second,
