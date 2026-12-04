@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"bak-chang-khom-backend/database"
 	"bak-chang-khom-backend/handler"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
@@ -61,10 +63,17 @@ func main() {
 
 func SetupDataBase(client *mongo.Client) *mongo.Database {
 	db := client.Database(DATABASE_NAME)
+	existing, err := db.ListCollectionNames(context.TODO(), bson.D{})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Setup database Error: %v\n", err)
+		os.Exit(1)
+	}
 	for _, collection := range COLLECTIONS {
-		err := db.CreateCollection(context.TODO(), collection)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Setup database Error: %v", err)
+		if slices.Contains(existing, collection) {
+			continue
+		}
+		if err := db.CreateCollection(context.TODO(), collection); err != nil {
+			fmt.Fprintf(os.Stderr, "Setup database Error: %v\n", err)
 			os.Exit(1)
 		}
 	}
