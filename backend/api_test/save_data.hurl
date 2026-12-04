@@ -174,4 +174,4 @@ output: -
   "location": 1
 }
 ```
-HTTP 200
+HTTP 201

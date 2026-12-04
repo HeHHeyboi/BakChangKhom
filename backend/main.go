@@ -14,12 +14,19 @@ import (
 	"bak-chang-khom-backend/crud"
 	"bak-chang-khom-backend/database"
 	"bak-chang-khom-backend/handler"
+
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-const docs = "www.mongodb.com/docs/drivers/go/current/"
+const (
+	docs              = "www.mongodb.com/docs/drivers/go/current/"
+	DATABASE_NAME     = "bak_chang_khom"
+	SAVE_COLLECTION   = "saves"
+	PLAYER_COLLECTION = "players"
+	EVENTS_COLLECTION = "events"
+)
 
-const DATABASE_NAME = "bak_chang_khom"
-const COLLECTION_NAME = "save_datas"
+var COLLECTIONS = []string{SAVE_COLLECTION, PLAYER_COLLECTION, EVENTS_COLLECTION}
 
 func main() {
 	var err error
@@ -37,13 +44,31 @@ func main() {
 		}
 	}()
 
-	collection := client.Database(DATABASE_NAME).Collection(COLLECTION_NAME)
+	database := SetupDataBase(client)
+
+	saves := database.Collection(SAVE_COLLECTION)
 	router := handler.NewRouter()
-	save_crud := crud.NewSaveData(collection)
+	router.GET("/health", func(w http.ResponseWriter, req *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintf(w, "ok\n")
+	})
+	save_crud := crud.NewSaveData(saves, context.TODO())
 	save_crud.Register(router)
 
 	// Start Server
 	StartServer(router)
+}
+
+func SetupDataBase(client *mongo.Client) *mongo.Database {
+	db := client.Database(DATABASE_NAME)
+	for _, collection := range COLLECTIONS {
+		err := db.CreateCollection(context.TODO(), collection)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Setup database Error: %v", err)
+			os.Exit(1)
+		}
+	}
+	return db
 }
 
 func StartServer(handler http.Handler) {
@@ -51,8 +76,8 @@ func StartServer(handler http.Handler) {
 		Handler:           handler,
 		Addr:              ":8081",
 		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       1 * time.Second,
-		WriteTimeout:      1 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       30 * time.Second,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
