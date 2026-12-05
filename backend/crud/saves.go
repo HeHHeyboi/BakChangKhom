@@ -7,8 +7,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"time"
+	"uuid"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type SaveCRUD struct {
@@ -24,43 +29,124 @@ func NewSaveData(coll *mongo.Collection, ctx context.Context) SaveCRUD {
 }
 
 func (s SaveCRUD) Register(router *handler.Router) {
+	fmt.Println("--- saves Index ---")
+	has_error := false
+	name, err := s.coll.Indexes().CreateOne(s.ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "player_id", Value: 1}},
+		Options: options.Index().SetUnique(true).SetName("player_id_unique"),
+	})
+	if err != nil {
+		has_error = true
+		fmt.Fprintln(os.Stderr, err)
+	} else {
+		fmt.Println(name)
+	}
+
+	if has_error {
+		panic("Register Error")
+	}
 	router.GET("/save/{id}", s.get)
 	router.POST("/save/{id}", s.set)
 }
 
 func (s SaveCRUD) get(w http.ResponseWriter, req *http.Request) {
+	var err error
 	id := req.PathValue("id")
 	if id == "" {
-		writeResponse(w, http.StatusBadRequest, "Request Error: expected player id")
+		msg := "Request Error: expected player id"
+		writeErrorResponse(w, http.StatusBadRequest, msg)
 		return
 	}
-	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, "request: %s\n", id)
+
+	_, err = uuid.Parse(id)
+	if err != nil {
+		msg := "Invalid uuid: 'id' must be UUID\n"
+		writeErrorResponse(w, http.StatusBadRequest, msg)
+		return
+	}
+
+	result := s.coll.FindOne(s.ctx, bson.D{{Key: "player_id", Value: id}})
+	if result.Err() != nil {
+		if result.Err() == mongo.ErrNoDocuments {
+			msg := "Can't find user data with id " + id
+			writeErrorResponse(w, http.StatusNotFound, msg)
+		} else {
+			msg := "Save Collection Error: " + result.Err().Error()
+			writeErrorResponse(w, http.StatusInternalServerError, msg)
+		}
+		return
+	}
+
+	var save Save
+	if err := result.Decode(&save); err != nil {
+		msg := "Decode save error: " + err.Error()
+		writeErrorResponse(w, http.StatusInternalServerError, msg)
+		return
+	}
+
+	writeRawJSONResponse(w, http.StatusOK, save.Raw)
 }
 
 func (s SaveCRUD) set(w http.ResponseWriter, req *http.Request) {
 	id := req.PathValue("id")
 	if id == "" {
 		msg := "Request Error: expected player id"
-		fmt.Println(msg)
-		writeResponse(w, http.StatusBadRequest, msg)
+		writeErrorResponse(w, http.StatusBadRequest, msg)
 		return
 	}
+
 	body, err := io.ReadAll(req.Body)
 	if err != nil {
 		writeResponse(w, http.StatusBadRequest, "Read body error: "+err.Error())
 		return
 	}
+
 	raw_save := string(body)
-	fmt.Println(raw_save, len(raw_save))
-	var save SaveReqBody
-	if err := json.Unmarshal(body, &save); err != nil {
+	var save_req SaveReqBody
+	if err := json.Unmarshal(body, &save_req); err != nil {
 		msg := "JSON Error: " + err.Error()
-		fmt.Println(msg)
-		writeResponse(w, http.StatusBadRequest, msg)
+		writeErrorResponse(w, http.StatusBadRequest, msg)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	fmt.Printf("%#v\n", save)
+	_, err = uuid.Parse(id)
+	if err != nil {
+		msg := "Invalid uuid: 'id' must be UUID\n"
+		writeErrorResponse(w, http.StatusBadRequest, msg)
+		return
+	}
+
+	saved_at, err := time.Parse(time.RFC3339, save_req.SavedAt)
+	if err != nil {
+		msg := "Parse time error: " + save_req.SavedAt
+		writeErrorResponse(w, http.StatusInternalServerError, msg)
+		return
+	}
+
+	save := Save{
+		PlayerId: id,
+		SearchField: SearchField{
+			Version:    save_req.Version,
+			Chapter:    (save_req.Time.Shift-1)/4 + 1,
+			Day:        (save_req.Time.Shift-1)%4 + 1,
+			SaveAt:     saved_at,
+			PlayTime:   save_req.Game.PlayTimeSec,
+			Ending:     save_req.Game.Ending,
+			Money:      save_req.Game.Money,
+			Reputation: save_req.Game.Reputation,
+			RankLevel:  save_req.Game.RankLevel,
+		},
+		Raw:      raw_save,
+		UpdateAt: time.Now(),
+	}
+
+	options := options.FindOneAndReplace().SetUpsert(true)
+	result := s.coll.FindOneAndReplace(s.ctx, bson.D{{Key: "player_id", Value: id}}, save, options)
+	if result.Err() != nil && result.Err() != mongo.ErrNoDocuments {
+		msg := "Save Collection Error: " + result.Err().Error()
+		writeErrorResponse(w, http.StatusInternalServerError, msg)
+		return
+	}
+
+	writeJSONResponse(w, http.StatusCreated, M{"msg": "ok"})
 }

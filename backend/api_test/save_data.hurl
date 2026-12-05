@@ -1,16 +1,16 @@
-GET http://localhost:8081/save/1
+GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
 [Options]
 output: -
-HTTP 200
+HTTP 404
 
 # ตัวอย่าง SaveInfo (crud.SaveInfo · VERSION 11)
-POST http://localhost:8081/save/1
+POST http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
 [Options]
 output: -
 ```json
 {
-  "version": 11,
-  "saved_at": "2026-12-03T10:15:42",
+  "version": 12,
+  "saved_at": "2026-12-03T10:15:42Z",
   "game": {
     "money": 3450,
     "xp": 120,
@@ -175,3 +175,42 @@ output: -
 }
 ```
 HTTP 201
+
+GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+[Options]
+output: -
+HTTP 200
+
+# POST ซ้ำ id เดิม — ต้อง replace เซฟเดิม (upsert) ไม่ใช่สร้างใหม่/ชน unique index
+# เปลี่ยนค่า money · reputation · rank_level · playtime · shift · saved_at
+POST http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+[Options]
+output: -
+```json
+{
+  "version": 12,
+  "saved_at": "2026-12-04T09:00:00Z",
+  "game": {
+    "money": 9999,
+    "xp": 300,
+    "reputation": 40,
+    "ending": "",
+    "rank_level": 2,
+    "playtime_sec": 7200
+  },
+  "time": { "shift": 6, "worked": 120 }
+}
+```
+HTTP 201
+
+# หลังอัปเดต GET ต้องได้ค่าใหม่ ไม่ใช่ค่าเดิมจาก POST แรก
+GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+[Options]
+output: -
+HTTP 200
+# [Asserts]
+# jsonpath "$.saved_at" == "2026-12-04T09:00:00Z"
+# jsonpath "$.game.money" == 9999
+# jsonpath "$.game.reputation" == 40
+# jsonpath "$.game.rank_level" == 2
+# jsonpath "$.time.shift" == 6

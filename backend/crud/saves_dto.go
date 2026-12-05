@@ -2,11 +2,10 @@ package crud
 
 import (
 	"time"
-	"uuid"
 )
 
 type Save struct {
-	PlayerId    uuid.UUID   `bson:"playuer_id" json:"player_id"`
+	PlayerId    string      `bson:"player_id" json:"player_id"`
 	SearchField SearchField `bson:"search_field" json:"search_field"`
 	Raw         string      `bson:"raw" json:"raw"`
 	UpdateAt    time.Time   `bson:"update_at" json:"update_at"`
