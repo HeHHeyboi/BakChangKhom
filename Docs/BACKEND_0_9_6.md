@@ -1,7 +1,7 @@
-# Backend บักช่างขม — ขั้นตอนการทำงาน (ร่าง · 3 ธ.ค. 2569)
+# Backend บักช่างขม — ขั้นตอนการทำงาน (ร่าง · อัปเดต 5 ธ.ค. 2569)
 
-> ใช้คู่กับ `claude/PLAN_0_9_6.md` ข้อ 3 · โค้ดอยู่สาขา `backend` โฟลเดอร์ `backend/` (Go + MongoDB · ล่าสุด `5df0eb6`)
-> เอกสารนี้อธิบายว่าระบบออนไลน์ทำงานอย่างไรตั้งแต่ผู้เล่นกดเข้าเกมจนถึงอาจารย์เปิดดูข้อมูล · ยังไม่ได้แก้โค้ด
+> ใช้คู่กับ `claude/PLAN_0_9_6.md` ข้อ 3 · โค้ดอยู่สาขา `backend` โฟลเดอร์ `backend/` (Go + MongoDB · ล่าสุด `a34f35b`)
+> เอกสารนี้อธิบายว่าระบบออนไลน์ทำงานอย่างไรตั้งแต่ผู้เล่นกดเข้าเกมจนถึงอาจารย์เปิดดูข้อมูล · **ทำแล้ว:** `/health` · `GET`/`POST /save/{id}` เขียน-อ่าน Mongo จริง · **ยังไม่ทำ:** `/log` · CORS · token (ดูข้อ 6)
 
 ## 1. ภาพรวม
 
@@ -36,7 +36,9 @@
 
 ## 3. Endpoint
 
-ทุกคำขอมี header `X-Game-Token: <token>` (ค่าคงที่ในเกม · กันสแปมพื้นฐาน) · `player_id` ต้องตรง `^[A-Za-z0-9_-]{3,20}$`
+เป้าหมาย: ทุกคำขอมี header `X-Game-Token: <token>` (ค่าคงที่ในเกม · กันสแปมพื้นฐาน) · `player_id` ต้องตรง `^[A-Za-z0-9_-]{3,20}$`
+
+> **ตอนนี้ในโค้ด (5 ธ.ค.):** ยังไม่ตรวจ `X-Game-Token` · `/save/{id}` บังคับให้ `id` เป็น **UUID** (`uuid.Parse` → ไม่ใช่ → `400`) ซึ่งขัดกับ Guest `G-xxxxxx` ในข้อ 2 → ต้องตกลงกัน (ข้อ 10)
 
 ### `GET /health`
 
@@ -74,13 +76,13 @@
 
 ### `POST /save/{player_id}`
 
-- body = JSON จาก `SaveGame.save()` ทั้งก้อน (VERSION 11)
-- เซิร์ฟเวอร์ **เก็บทั้งก้อน** + ดึงฟิลด์ไว้ค้นหา:
+- body = JSON จาก `SaveGame.save()` ทั้งก้อน (VERSION 11 · ตัวอย่างใน `api_test/save_data.hurl` ใช้ 12)
+- เซิร์ฟเวอร์ **เก็บทั้งก้อน** (เป็น string ในฟิลด์ `raw`) + ดึงฟิลด์ไว้ค้นหา:
 
 | ฟิลด์ที่ดึง | ชนิด | มาจากใน body | หมายเหตุ |
 | ----------- | ---- | ------------ | -------- |
 | `version` | int | `version` | เวอร์ชันรูปแบบเซฟ (ตอนนี้ 11) |
-| `saved_at` | string (ISO 8601 ไม่มี timezone) | `saved_at` | `"2026-12-03T10:15:42"` |
+| `saved_at` | string (RFC 3339 **ต้องมี timezone**) | `saved_at` | `"2026-12-03T10:15:42Z"` · เซิร์ฟเวอร์ใช้ `time.RFC3339` parse → ไม่มี `Z`/offset จะ parse ไม่ผ่าน (เกมต้องส่งแบบนี้) · เก็บเป็นวันที่ใน `search_field.save_at` |
 | `chapter` | int (1–12) | คำนวณจาก `time.shift` | `(shift-1)/4 + 1` |
 | `day` | int (1–4) | คำนวณจาก `time.shift` | `(shift-1)%4 + 1` · **ไม่มี `day` ใน body ตรง ๆ** (`time.shift` = ลำดับวันเปิดร้านตั้งแต่ 1–48) |
 | `money` | int | `game.money` | บาท |
@@ -89,11 +91,27 @@
 | `playtime_sec` | int | `game.playtime_sec` | วินาที |
 | `ending` | string | `game.ending` | `""` = ยังไม่จบเกม |
 
-- ตอบ `200` · body ไม่เกิน 2 MB
+- upsert ด้วย `FindOneAndReplace` filter `{player_id: <id>}` → POST ซ้ำ id เดิม = **แทนที่เซฟเดิมทั้งก้อน** (ไม่สร้างแถวใหม่ · ไม่ชน unique index)
+- ตอบ:
+
+| สถานะ | เมื่อ | body |
+| ----- | ----- | ---- |
+| `201` | บันทึกสำเร็จ (ทั้งสร้างใหม่และแทนที่) | `{"msg":"ok"}` (JSON) |
+| `400` | `id` ว่าง/ไม่ใช่ UUID · อ่าน body ไม่ได้ · JSON ไม่ถูกต้อง | ข้อความ text |
+| `500` | `saved_at` parse ไม่ได้ (ควรเป็น 400 — ดูข้อ 6) · Mongo error | ข้อความ text |
+
+- เป้าหมาย: body ไม่เกิน 2 MB (`MaxBytesReader` — ยังไม่ทำ)
 
 ### `GET /save/{player_id}`
 
-→ `200` + JSON เซฟ · ไม่มี = `404`
+คืน **JSON เซฟตัวเดิมที่ POST ไว้** (`raw` ส่งออกตรง ๆ ผ่าน `writeRawJSONResponse` — ไม่ห่อเป็น string ซ้ำ) พร้อม `Content-Type: application/json`
+
+| สถานะ | เมื่อ | body |
+| ----- | ----- | ---- |
+| `200` | พบเซฟ | JSON เซฟทั้งก้อน (เช่น `$.game.money`) |
+| `400` | `id` ว่าง/ไม่ใช่ UUID | ข้อความ text |
+| `404` | ไม่มีเซฟของ `player_id` นี้ | `Can't find user data with id <id>` |
+| `500` | Mongo error · decode ไม่ได้ | ข้อความ text |
 
 ## 4. ข้อมูลใน MongoDB (database `bak_chang_khom`)
 
@@ -103,11 +121,15 @@
 | ---------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | `players`  | ผู้เล่น 1 คน       | `_id` (ObjectID) · `player_id` (string) · `guest` (bool) · `first_seen` (date) · `last_seen` (date) · `platform` (string) · `version` (string · เวอร์ชันเกม) · `consent` (bool)                      | `{player_id}` unique                           |
 | `events`   | event 1 แถว     | `_id` (ObjectID) · `player_id` (string) · `session_id` (string) · `file` (string) · `ts` (string) · `ch` (int) · `day` (int) · `data` (object) · `received_at` (date · เวลาเซิร์ฟเวอร์)            | `{player_id, ts}` · `{file}`                   |
-| `saves`    | เซฟล่าสุดของ 1 คน | `_id` (ObjectID) · `player_id` (string) · ฟิลด์ค้นหาข้อ 3 (`version` int · `saved_at` string · `chapter` int · `day` int · `money` int …) · `raw` (object · เซฟทั้งก้อน) · `updated_at` (date) | `{player_id}` unique · `{chapter, day}`        |
+| `saves`    | เซฟล่าสุดของ 1 คน | `_id` (ObjectID) · `player_id` (string · UUID) · `search_field` (object: `version` int · `chapter` int · `day` int · `save_at` date · `play_time` int · `ending` string · `money` int · `reputation` int · `rank_level` int) · `raw` (**string** · เซฟทั้งก้อน) · `update_at` (date · เวลาเซิร์ฟเวอร์) | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์) · `{chapter, day}` ยังไม่ทำ |
 
 > upsert `players` / `saves` ด้วย filter `{player_id: <id>}` (ไม่ใช้ `_id`) · `players` กับ `saves` ผูกกันด้วย `player_id`
 >
-> เก็บเซฟเป็น `raw` ทั้งก้อน ไม่แปลงเป็น struct ทุกฟิลด์ เพื่อให้เกมเปลี่ยนรูปแบบเซฟ (v12, v13 …) ได้โดยไม่ต้องแก้ Go ทุกครั้ง · DTO ใน `crud/save_data_dto.go` เก็บไว้เป็นเอกสารอ้างอิงได้
+> เก็บเซฟเป็น `raw` ทั้งก้อน ไม่แปลงเป็น struct ทุกฟิลด์ เพื่อให้เกมเปลี่ยนรูปแบบเซฟ (v12, v13 …) ได้โดยไม่ต้องแก้ Go ทุกครั้ง · struct ที่ใช้จริงอยู่ `crud/saves_dto.go` (`Save` · `SearchField` เก็บลง Mongo · `SaveReqBody` อ่านเฉพาะฟิลด์ที่ต้องดึง)
+>
+> **ต่างจากร่างเดิม:** ฟิลด์ค้นหาซ้อนอยู่ใน `search_field` (ไม่แบน) · ชื่อ `save_at` / `play_time` / `update_at` (ร่างเดิม `saved_at` / `playtime_sec` / `updated_at`) · `raw` เป็น string ไม่ใช่ object → ค้นใน Atlas ใช้ `search_field.*` · ถ้าจะ query ลึกเข้าไปในเซฟต้อง parse `raw` เอง
+>
+> **Index:** ถ้า dev database เคยมี index `player_id_1` (ชื่ออัตโนมัติจากเวอร์ชันก่อน) เซิร์ฟเวอร์จะ panic ตอนเริ่ม (`IndexOptionsConflict` รหัส 85) → `db.saves.dropIndex("player_id_1")` ครั้งเดียว · ถ้าจะเปลี่ยนตัวเลือกของ index ในอนาคต อย่า drop ทุกครั้งที่เริ่ม → สร้าง index ใหม่ชื่อใหม่แล้วค่อย drop อันเก่า (ใช้ได้ใน MongoDB 7.3+; รุ่นเก่ากว่านั้น key เดิมชื่อใหม่ไม่ได้ ต้อง drop ก่อน) · `players` / `events` ตอนนี้ถูกสร้างเป็น collection ว่าง ยังไม่มี index
 
 ## 5. อาจารย์ดูข้อมูลอย่างไร
 
@@ -122,19 +144,20 @@
 - **ง่ายสุด:** เปิด MongoDB Atlas → Data Explorer (ให้สิทธิ์อาจารย์ดูอย่างเดียว)
 - **เอาไปวิเคราะห์:** `Tools/export_online.py` (ทำเพิ่ม) ดึงจาก Mongo → ไฟล์ CSV ชื่อเดียวกับที่ `merge_playlog.py` อ่านอยู่แล้ว → ใช้ t-test ชุดเดิมได้เลย
 
-## 6. สถานะสาขา `backend` ตอนนี้ (3 ธ.ค.)
+## 6. สถานะสาขา `backend` ตอนนี้ (5 ธ.ค.)
 
-| ส่วน          | มีแล้ว                                                             | ยังขาด                                                                                                  |
-| ------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| โครงเซิร์ฟเวอร์ | `main.go` · graceful shutdown · `Router` (GET/POST/…) · ต่อ Mongo | `Ping` หลังต่อ · `/health`                                                                               |
-| `/save/{id}` | รับ + parse JSON ตาม DTO                                          | **ยังไม่เขียนลง Mongo** · `GET` ยังแค่ echo id                                                              |
-| `/log/{id}`  | —                                                                | ทั้ง endpoint                                                                                            |
-| ค่าตั้ง         | อ่าน `.env` เอง                                                   | ตัด `\r` (ไฟล์จาก Windows) · fallback `os.Getenv` (โฮสต์ใช้ env var) · พอร์ตจาก `PORT`                      |
-| เว็บ          | —                                                                | **CORS** (`OPTIONS` + `Access-Control-Allow-Origin/Headers/Methods`) — ไม่มีแล้วเกมบน itch ยิงไม่ได้         |
-| ความปลอดภัย   | —                                                                | `X-Game-Token` · ตรวจ `player_id` · `MaxBytesReader` · จำกัดอัตรา (ถ้าทำทัน)                               |
-| เวลา         | Read/Write timeout 1 วิ                                           | ขยายเป็น ~15 วิ (เน็ตโรงเรียนช้า เซฟก้อนใหญ่)                                                                 |
-| บั๊กเล็ก        | —                                                                | `set`: `Fprintf` ก่อน `WriteHeader(400)` → ส่งออกเป็น 200 · `go mod tidy` (mongo-driver ติด `// indirect`) |
-| ทดสอบ        | `api_test/save_data.hurl`                                        | เคส `/log` · token ผิด · id ผิดรูป · body ใหญ่เกิน                                                          |
+| ส่วน          | มีแล้ว                                                                                                                              | ยังขาด                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| โครงเซิร์ฟเวอร์ | `main.go` · graceful shutdown · `Router` (GET/POST/…) · ต่อ Mongo · สร้าง collection `saves`/`players`/`events` ถ้ายังไม่มี (ไม่ล้มถ้ามีแล้ว) · `GET /health` → `200 ok` | `Ping` หลังต่อ                                                                                       |
+| `/save/{id}` | `POST` ตรวจ UUID + parse `saved_at` → upsert (`raw` + `search_field`) · `GET` คืน JSON เดิม · unique index `player_id_unique`            | ฟิลด์ `saved_at` ผิดรูปควรตอบ `400` (ตอนนี้ `500`) · `MaxBytesReader` · index `{chapter, day}`          |
+| `/log/{id}`  | —                                                                                                                                | ทั้ง endpoint · upsert `players` · index ของ `events`                                                 |
+| response helper | `crud/util.go`: `writeResponse` (text) · `writeErrorResponse` (text + log) · `writeJSONResponse` (marshal `any`) · `writeRawJSONResponse` (string ที่เป็น JSON อยู่แล้ว) · `M` = `map[string]any` | —                                                                                                    |
+| ค่าตั้ง         | อ่าน `.env` เอง (ต้องมี `MONGODB_URI`)                                                                                                  | ตัด `\r` (ไฟล์จาก Windows) · fallback `os.Getenv` (โฮสต์ใช้ env var) · พอร์ตจาก `PORT` (ตอนนี้ฝัง `:8081`) |
+| เว็บ          | —                                                                                                                                | **CORS** (`OPTIONS` + `Access-Control-Allow-Origin/Headers/Methods`) — ไม่มีแล้วเกมบน itch ยิงไม่ได้       |
+| ความปลอดภัย   | ตรวจ `id` เป็น UUID                                                                                                                  | `X-Game-Token` · `MaxBytesReader` · จำกัดอัตรา (ถ้าทำทัน)                                            |
+| เวลา         | `ReadHeaderTimeout` 5 วิ · Read/Write 15 วิ · Idle 30 วิ                                                                            | —                                                                                                    |
+| บั๊กเล็ก        | `set` ตอบ 400 ถูกแล้ว (ใช้ `writeErrorResponse`) · `get` มี `return` หลัง id ผิดรูปแล้ว                                                   | `go mod tidy` (มี `mongo-driver` v1 ค้างใน `go.mod` ทั้งที่ใช้แค่ v2)                                 |
+| ทดสอบ        | `api_test/save_data.hurl`: GET 404 → POST 201 → GET 200 → POST ซ้ำ (ค่าใหม่) 201 → GET 200 (บล็อก `[Asserts]` เทียบค่าใหม่ ยัง comment ไว้)    | เปิด `[Asserts]` · เคส `/log` · token ผิด · id ผิดรูป · body ใหญ่เกิน                                    |
 
 ## 7. ขึ้นเซิร์ฟเวอร์จริง
 
@@ -161,8 +184,8 @@
 
 | #   | งาน                                                    | ใครทำ              | เสร็จเมื่อ                      |
 | --- | ------------------------------------------------------ | ------------------ | ---------------------------- |
-| B1  | แก้ข้อ 6 (env · timeout · บั๊ก · CORS · token) + `/health` | ทีม backend         | hurl ผ่าน · เรียกจากหน้าเว็บอื่นได้ |
-| B2  | `/save` เขียน/อ่าน Mongo จริง (`raw` + ฟิลด์ค้นหา)           | ทีม backend         | POST แล้ว GET ได้ของเดิม        |
+| B1  | แก้ข้อ 6 (env · timeout · บั๊ก · CORS · token) + `/health` | ทีม backend         | hurl ผ่าน · เรียกจากหน้าเว็บอื่นได้ · **ทำแล้ว:** timeout · บั๊ก `set`/`get` · `/health` · **เหลือ:** env (`\r`/`PORT`) · CORS · token |
+| B2  | `/save` เขียน/อ่าน Mongo จริง (`raw` + ฟิลด์ค้นหา)           | ทีม backend         | POST แล้ว GET ได้ของเดิม · **เสร็จ 5 ธ.ค.** (`a34f35b`) |
 | B3  | `/log` + `players` upsert + index                      | ทีม backend         | ส่ง 50 แถวเข้าในครั้งเดียว        |
 | B4  | ขึ้น Atlas + โฮสต์                                        | ทีม backend         | URL https ใช้ได้               |
 | B5  | `OnlineLog` + หน้าเข้าเกม ในเกม                          | ทีมเกม (Claude ช่วย) | `online_log_test` ผ่าน        |
@@ -170,6 +193,8 @@
 
 ## 10. เรื่องที่ต้องตกลงกัน
 
+- **รูปแบบ `player_id`:** เซิร์ฟเวอร์ตอนนี้รับเฉพาะ UUID แต่แผนฝั่งเกมคือ User ID ที่ผู้ใช้พิมพ์เอง (เช่น `S01`) หรือ Guest `G-xxxxxx` → เลือกอย่างใดอย่างหนึ่ง: (ก) เกมสร้าง UUID เก็บใน `user://player.cfg` แล้วโชว์ชื่อเล่นแยก หรือ (ข) ผ่อนเซิร์ฟเวอร์ให้รับ `^[A-Za-z0-9_-]{3,20}$`
+- **รูปแบบ `saved_at`:** เซิร์ฟเวอร์ต้องการ RFC 3339 มี timezone (`...Z`) · ต้องเช็กว่า `SaveGame.save()` ฝั่งเกมส่งแบบนี้ ไม่งั้น POST จะล้ม
 - token ฝังในเกม = ใครแกะเกมก็เห็น → พอสำหรับงานวิจัย แต่ไม่ใช่ความปลอดภัยจริง
 - PDPA: เก็บแค่ player_id (ไม่เก็บชื่อจริง/อีเมล) · หน้า itch ต้องเขียนบอกว่าเก็บอะไร เพื่ออะไร ลบได้อย่างไร (ขอทางอีเมลทีม → ลบตาม player_id)
 - ระยะเก็บข้อมูล: ลบหลังส่งเล่มโครงงาน?
@@ -180,3 +205,4 @@
 | ----------- | -------------------------------------- |
 | 3 ธ.ค. 2569 | ร่างแรกจากโค้ดสาขา `backend` (`5df0eb6`) |
 | 4 ธ.ค. 2569 | ข้อ 3 ระบุชนิดข้อมูลทุกฟิลด์ (`chapter`/`day` คำนวณจาก `time.shift`) · ข้อ 4 แยก `player_id` ออกจาก `_id` |
+| 5 ธ.ค. 2569 | ปรับให้ตรงโค้ด `a34f35b`: `/save` เขียน-อ่าน Mongo จริง (`GET` คืน raw JSON) · ข้อ 3 เพิ่มตารางสถานะตอบกลับ + `saved_at` เป็น RFC 3339 + `id` ต้องเป็น UUID · ข้อ 4 โครง `saves` จริง (`search_field` · `raw` เป็น string · index `player_id_unique`) + หมายเหตุย้าย index · ข้อ 6 อัปเดตสถานะ · ข้อ 10 เพิ่มเรื่องรูปแบบ `player_id` / `saved_at` |
