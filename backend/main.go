@@ -26,6 +26,7 @@ const (
 	SAVE_COLLECTION   = "saves"
 	PLAYER_COLLECTION = "players"
 	EVENTS_COLLECTION = "events"
+	DEFAULT_PORT      = "8081"
 )
 
 var COLLECTIONS = []string{SAVE_COLLECTION, PLAYER_COLLECTION, EVENTS_COLLECTION}
@@ -81,9 +82,14 @@ func SetupDataBase(client *mongo.Client) *mongo.Database {
 }
 
 func StartServer(handler http.Handler) {
+	// โฮสต์ส่วนใหญ่กำหนดพอร์ตผ่าน env PORT · ถ้าไม่มีใช้ 8081 เหมือนเดิม
+	port := GetEnvVar("PORT")
+	if port == "" {
+		port = DEFAULT_PORT
+	}
 	server := &http.Server{
 		Handler:           handler,
-		Addr:              ":8081",
+		Addr:              ":" + port,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
