@@ -2,10 +2,7 @@ module bak-chang-khom-backend
 
 go 1.27.4
 
-require (
-	go.mongodb.org/mongo-driver v1.17.10
-	go.mongodb.org/mongo-driver/v2 v2.10.1
-)
+require go.mongodb.org/mongo-driver/v2 v2.10.1
 
 require (
 	github.com/klauspost/compress v1.20.3 // indirect

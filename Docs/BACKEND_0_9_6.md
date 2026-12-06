@@ -97,10 +97,10 @@
 | สถานะ | เมื่อ                                                      | body                  |
 | ----- | -------------------------------------------------------- | --------------------- |
 | `201` | บันทึกสำเร็จ (ทั้งสร้างใหม่และแทนที่)                             | `{"msg":"ok"}` (JSON) |
-| `400` | `id` ว่าง/ไม่ใช่ UUID · อ่าน body ไม่ได้ · JSON ไม่ถูกต้อง        | ข้อความ text           |
-| `500` | `saved_at` parse ไม่ได้ (ควรเป็น 400 — ดูข้อ 6) · Mongo error | ข้อความ text           |
+| `400` | `id` ว่าง/ไม่ใช่ UUID · อ่าน body ไม่ได้ · body เกิน 2 MB · JSON ไม่ถูกต้อง · `saved_at` parse ไม่ได้ | ข้อความ text           |
+| `500` | Mongo error | ข้อความ text           |
 
-- เป้าหมาย: body ไม่เกิน 2 MB (`MaxBytesReader` — ยังไม่ทำ)
+- body ไม่เกิน 2 MB (`http.MaxBytesReader` · `limixBody` = 2,048,000 ไบต์) → เกินตอบ `400` `the request's body must not exceed 2 MB` (ไม่ใช่ `413`)
 
 ### `GET /save/{player_id}`
 
@@ -149,15 +149,15 @@
 | ส่วน             | มีแล้ว                                                                                                                                                                                        | ยังขาด                                                                                              |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | โครงเซิร์ฟเวอร์    | `main.go` · graceful shutdown · `Router` (GET/POST/…) · ต่อ Mongo · สร้าง collection `saves`/`players`/`events` ถ้ายังไม่มี (ไม่ล้มถ้ามีแล้ว) · `GET /health` → `200 ok`                               | `Ping` หลังต่อ                                                                                       |
-| `/save/{id}`    | `POST` ตรวจ UUID + parse `saved_at` → upsert (`raw` + `search_field`) · `GET` คืน JSON เดิม · unique index `player_id_unique`                                                                 | ฟิลด์ `saved_at` ผิดรูปควรตอบ `400` (ตอนนี้ `500`) · `MaxBytesReader` · index `{chapter, day}`           |
+| `/save/{id}`    | `POST` ตรวจ UUID + parse `saved_at` → upsert (`raw` + `search_field`) · `GET` คืน JSON เดิม · unique index `player_id_unique` · `saved_at` ผิดรูปตอบ `400` · `MaxBytesReader` 2 MB                                                                 | index `{chapter, day}`           |
 | `/log/{id}`     | —                                                                                                                                                                                           | ทั้ง endpoint · upsert `players` · index ของ `events`                                                |
 | response helper | `crud/util.go`: `writeResponse` (text) · `writeErrorResponse` (text + log) · `writeJSONResponse` (marshal `any`) · `writeRawJSONResponse` (string ที่เป็น JSON อยู่แล้ว) · `M` = `map[string]any` | —                                                                                                  |
 | ค่าตั้ง            | `GetEnvVar` (`get_env.go`) อ่าน `.env` ก่อน (ตัด `\r`/ช่องว่าง · ข้ามบรรทัดว่าง/`#` · ไม่มีไฟล์ก็ไม่เตือน) แล้ว fallback `os.Getenv` (โฮสต์ใช้ env var) · พอร์ตจาก `PORT` ถ้าไม่มีใช้ `8081` (`DEFAULT_PORT`) · ต้องมี `MONGODB_URI`                                                                                                                                                         | `GAME_TOKEN` · `ALLOW_ORIGIN` (ไว้ทำพร้อม CORS / token) |
 | เว็บ             | —                                                                                                                                                                                           | **CORS** (`OPTIONS` + `Access-Control-Allow-Origin/Headers/Methods`) — ไม่มีแล้วเกมบน itch ยิงไม่ได้     |
-| ความปลอดภัย      | ตรวจ `id` เป็น UUID                                                                                                                                                                          | `X-Game-Token` · `MaxBytesReader` · จำกัดอัตรา (ถ้าทำทัน)                                              |
+| ความปลอดภัย      | ตรวจ `id` เป็น UUID · `MaxBytesReader` 2 MB (`POST /save`)                                                                                                                                  | `X-Game-Token` · จำกัดอัตรา (ถ้าทำทัน) · `MaxBytesReader` ของ `/log` (256 KB)                                              |
 | เวลา            | `ReadHeaderTimeout` 5 วิ · Read/Write 15 วิ · Idle 30 วิ                                                                                                                                       | —                                                                                                  |
-| บั๊กเล็ก           | `set` ตอบ 400 ถูกแล้ว (ใช้ `writeErrorResponse`) · `get` มี `return` หลัง id ผิดรูปแล้ว                                                                                                             | `go mod tidy` (มี `mongo-driver` v1 ค้างใน `go.mod` ทั้งที่ใช้แค่ v2)                                      |
-| ทดสอบ           | `api_test/save_data.hurl`: GET 404 → POST 201 → GET 200 → POST ซ้ำ (ค่าใหม่) 201 → GET 200 (บล็อก `[Asserts]` เทียบค่าใหม่ ยัง comment ไว้)                                                          | เปิด `[Asserts]` · เคส `/log` · token ผิด · id ผิดรูป · body ใหญ่เกิน                                    |
+| บั๊กเล็ก           | `set` ตอบ 400 ถูกแล้ว (ใช้ `writeErrorResponse`) · `get` มี `return` หลัง id ผิดรูปแล้ว · `go mod tidy` แล้ว (ตัด `mongo-driver` v1 ออกจาก `go.mod`/`go.sum`) · `get` เช็ก error ด้วย `errors.Is(err, mongo.ErrNoDocuments)`                                                                                                             | —                                      |
+| ทดสอบ           | `api_test/save_data.hurl`: GET 404 → POST 201 → GET 200 → POST ซ้ำ (ค่าใหม่) 201 → GET 200 (บล็อก `[Asserts]` เทียบค่าใหม่ ยัง comment ไว้)                                                          | เปิด `[Asserts]` · เคส `/log` · token ผิด · id ผิดรูป · body ใหญ่เกิน 2 MB · `saved_at` ผิดรูป (ควรได้ 400)                                    |
 
 ## 7. ขึ้นเซิร์ฟเวอร์จริง
 
@@ -207,3 +207,4 @@
 | 4 ธ.ค. 2569 | ข้อ 3 ระบุชนิดข้อมูลทุกฟิลด์ (`chapter`/`day` คำนวณจาก `time.shift`) · ข้อ 4 แยก `player_id` ออกจาก `_id`                                                                                                                                                                                                                        |
 | 5 ธ.ค. 2569 | ปรับให้ตรงโค้ด `a34f35b`: `/save` เขียน-อ่าน Mongo จริง (`GET` คืน raw JSON) · ข้อ 3 เพิ่มตารางสถานะตอบกลับ + `saved_at` เป็น RFC 3339 + `id` ต้องเป็น UUID · ข้อ 4 โครง `saves` จริง (`search_field` · `raw` เป็น string · index `player_id_unique`) + หมายเหตุย้าย index · ข้อ 6 อัปเดตสถานะ · ข้อ 10 เพิ่มเรื่องรูปแบบ `player_id` / `saved_at` |
 | 6 ธ.ค. 2569 | ข้อ 6/9: ทำ "ค่าตั้ง" เสร็จ — `GetEnvVar` ตัด `\r` · fallback `os.Getenv` · พอร์ตจาก `PORT` (ค่าเริ่มต้น 8081) |
+| 6 ธ.ค. 2569 | ข้อ 3/6: `POST /save` จำกัด body 2 MB (`MaxBytesReader` → `400`) · `saved_at` ผิดรูปตอบ `400` แทน `500` · `go mod tidy` ตัด `mongo-driver` v1 |

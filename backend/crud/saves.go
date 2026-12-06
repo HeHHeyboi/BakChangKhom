@@ -4,6 +4,7 @@ import (
 	"bak-chang-khom-backend/handler"
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,6 +16,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
+
+var limixBody = 2048 * 1_000 // NOTE: 2 MB
 
 type SaveCRUD struct {
 	coll *mongo.Collection
@@ -66,14 +69,14 @@ func (s SaveCRUD) get(w http.ResponseWriter, req *http.Request) {
 	}
 
 	result := s.coll.FindOne(s.ctx, bson.D{{Key: "player_id", Value: id}})
-	if result.Err() != nil {
-		if result.Err() == mongo.ErrNoDocuments {
-			msg := "Can't find user data with id " + id
-			writeErrorResponse(w, http.StatusNotFound, msg)
-		} else {
-			msg := "Save Collection Error: " + result.Err().Error()
-			writeErrorResponse(w, http.StatusInternalServerError, msg)
-		}
+	switch err := result.Err(); {
+	case errors.Is(err, mongo.ErrNoDocuments):
+		msg := "Can't find user data with id " + id
+		writeErrorResponse(w, http.StatusNotFound, msg)
+		return
+	case err != nil:
+		msg := "Save Collection Error: " + err.Error()
+		writeErrorResponse(w, http.StatusInternalServerError, msg)
 		return
 	}
 
@@ -95,15 +98,23 @@ func (s SaveCRUD) set(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	body, err := io.ReadAll(req.Body)
-	if err != nil {
+	req.Body = http.MaxBytesReader(w, req.Body, int64(limixBody))
+
+	data, err := io.ReadAll(req.Body)
+	var tooBig *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooBig):
+		msg := "the request's body must not exceed 2 MB"
+		writeErrorResponse(w, http.StatusBadRequest, msg)
+		return
+	case err != nil:
 		writeResponse(w, http.StatusBadRequest, "Read body error: "+err.Error())
 		return
 	}
 
-	raw_save := string(body)
+	raw_save := string(data)
 	var save_req SaveReqBody
-	if err := json.Unmarshal(body, &save_req); err != nil {
+	if err := json.Unmarshal(data, &save_req); err != nil {
 		msg := "JSON Error: " + err.Error()
 		writeErrorResponse(w, http.StatusBadRequest, msg)
 		return
@@ -119,7 +130,7 @@ func (s SaveCRUD) set(w http.ResponseWriter, req *http.Request) {
 	saved_at, err := time.Parse(time.RFC3339, save_req.SavedAt)
 	if err != nil {
 		msg := "Parse time error: " + save_req.SavedAt
-		writeErrorResponse(w, http.StatusInternalServerError, msg)
+		writeErrorResponse(w, http.StatusBadRequest, msg)
 		return
 	}
 
