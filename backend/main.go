@@ -57,6 +57,8 @@ func main() {
 	})
 	save_crud := crud.NewSaveData(saves, context.TODO())
 	save_crud.Register(router)
+	player_crud := crud.NewPlayerData(database.Collection(PLAYER_COLLECTION), context.TODO())
+	player_crud.Register(router)
 
 	// Start Server
 	StartServer(router)

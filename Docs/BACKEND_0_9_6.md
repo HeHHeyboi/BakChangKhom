@@ -44,6 +44,38 @@
 
 → `200 ok` · ใช้เช็กว่าเซิร์ฟเวอร์ขึ้น (โฮสต์ฟรีบางเจ้าใช้ปลุกเครื่อง)
 
+### `POST /register`
+
+เกมเรียกตอนที่ผู้เล่นได้ `player_id` ครั้งแรก (ยังไม่มี id ใน `user://player.cfg`) → เซิร์ฟเวอร์หา `players` ด้วย `player_id`:
+
+- **ไม่พบ** → insert document ใหม่ (`first_seen` = `last_seen` = เวลาเซิร์ฟเวอร์ · `guest` / `platform` / `version` / `consent` จาก body)
+- **พบแล้ว** (เรียกซ้ำ id เดิม) → ไม่สร้างใหม่ · อัปเดตเฉพาะ `last_seen` เป็นเวลาเซิร์ฟเวอร์ · ค่าอื่นใน body (`guest` · `platform` · `version`) **ไม่ถูกเขียนทับ**
+- ตอบ `201` ทั้งสองกรณี (แยกจากสถานะไม่ได้ว่าสร้างใหม่หรือแค่อัปเดต) → เกมลองซ้ำได้อย่างปลอดภัย
+- ถ้าผู้เล่นไม่ติ๊กยินยอม เกมไม่เรียก
+
+```json
+{ "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11", "guest": false,
+  "platform": "web", "version": "0.9.6-beta1", "consent": true }
+```
+
+| ฟิลด์ | ชนิด | หมายเหตุ |
+| --- | --- | --- |
+| `player_id` | string | ต้องเป็น UUID (เหมือน `/save`) |
+| `guest` | bool | `true` = กด Guest |
+| `platform` | string | `web` · `windows` · `linux` · `mac` |
+| `version` | string | เวอร์ชันเกม ห้ามว่าง |
+| `consent` | bool | ต้องเป็น `true` |
+
+- body ไม่เกิน 4 KB · ตรวจ body ก่อนแตะ Mongo (ผิดข้อใดข้อหนึ่ง = `400` ไม่เขียนอะไร)
+
+| สถานะ | เมื่อ | body |
+| ----- | ----- | ---- |
+| `201` | สร้างผู้เล่นใหม่ หรือพบแล้วและอัปเดต `last_seen` | `{"msg":"ok"}` (JSON) |
+| `400` | JSON ผิด · body เกิน 4 KB · `player_id` ไม่ใช่ UUID · `platform` ไม่รู้จัก · `version` ว่าง · `consent` ไม่ใช่ `true` | ข้อความ text |
+| `500` | Mongo error · decode ไม่ได้ | ข้อความ text |
+
+> ไม่มี `409` แล้ว — id ซ้ำถือเป็นการเรียกซ้ำที่ปลอดภัย (ร่างก่อนหน้าให้ตอบ `409`)
+
 ### `POST /log/{player_id}`
 
 ```json
@@ -119,7 +151,7 @@
 
 | collection | 1 document =    | ฟิลด์หลัก (ชนิด)                                                                                                                                                                                                                                                                                     | index                                                                                    |
 | ---------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `players`  | ผู้เล่น 1 คน       | `_id` (ObjectID) · `player_id` (string) · `guest` (bool) · `first_seen` (date) · `last_seen` (date) · `platform` (string) · `version` (string · เวอร์ชันเกม) · `consent` (bool)                                                                                                                    | `{player_id}` unique                                                                     |
+| `players`  | ผู้เล่น 1 คน       | `_id` (ObjectID) · `player_id` (string) · `guest` (bool) · `first_seen` (date) · `last_seen` (date) · `platform` (string) · `version` (string · เวอร์ชันเกม) · `consent` (bool)                                                                                                                    | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์ · `POST /register` insert ตอนไม่พบ · พบแล้วอัปเดต `last_seen`) |
 | `events`   | event 1 แถว     | `_id` (ObjectID) · `player_id` (string) · `session_id` (string) · `file` (string) · `ts` (string) · `ch` (int) · `day` (int) · `data` (object) · `received_at` (date · เวลาเซิร์ฟเวอร์)                                                                                                             | `{player_id, ts}` · `{file}`                                                             |
 | `saves`    | เซฟล่าสุดของ 1 คน | `_id` (ObjectID) · `player_id` (string · UUID) · `search_field` (object: `version` int · `chapter` int · `day` int · `save_at` date · `play_time` int · `ending` string · `money` int · `reputation` int · `rank_level` int) · `raw` (**string** · เซฟทั้งก้อน) · `update_at` (date · เวลาเซิร์ฟเวอร์) | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์) · `{chapter, day}` ยังไม่ทำ |
 
@@ -150,6 +182,7 @@
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | โครงเซิร์ฟเวอร์    | `main.go` · graceful shutdown · `Router` (GET/POST/…) · ต่อ Mongo · สร้าง collection `saves`/`players`/`events` ถ้ายังไม่มี (ไม่ล้มถ้ามีแล้ว) · `GET /health` → `200 ok`                               | `Ping` หลังต่อ                                                                                       |
 | `/save/{id}`    | `POST` ตรวจ UUID + parse `saved_at` → upsert (`raw` + `search_field`) · `GET` คืน JSON เดิม · unique index `player_id_unique` · `saved_at` ผิดรูปตอบ `400` · `MaxBytesReader` 2 MB                                                                 | index `{chapter, day}`           |
+| `/register`     | `POST` ตรวจ UUID · platform · version · consent → หา `players` ด้วย `player_id` → ไม่พบ insert (`first_seen`=`last_seen`) · พบแล้วอัปเดต `last_seen` · ตอบ `201` ทั้งคู่ · unique index `player_id_unique` | `last_seen` ยังไม่อัปเดตจาก `/log` (รอทำ) · `api_test/register.hurl`: ครั้งแรก `201` → id ซ้ำ `201` → เคส `400` (id ไม่ใช่ UUID · platform · consent · JSON พัง) |
 | `/log/{id}`     | —                                                                                                                                                                                           | ทั้ง endpoint · upsert `players` · index ของ `events`                                                |
 | response helper | `crud/util.go`: `writeResponse` (text) · `writeErrorResponse` (text + log) · `writeJSONResponse` (marshal `any`) · `writeRawJSONResponse` (string ที่เป็น JSON อยู่แล้ว) · `M` = `map[string]any` | —                                                                                                  |
 | ค่าตั้ง            | `GetEnvVar` (`get_env.go`) อ่าน `.env` ก่อน (ตัด `\r`/ช่องว่าง · ข้ามบรรทัดว่าง/`#` · ไม่มีไฟล์ก็ไม่เตือน) แล้ว fallback `os.Getenv` (โฮสต์ใช้ env var) · พอร์ตจาก `PORT` ถ้าไม่มีใช้ `8081` (`DEFAULT_PORT`) · ต้องมี `MONGODB_URI`                                                                                                                                                         | `GAME_TOKEN` · `ALLOW_ORIGIN` (ไว้ทำพร้อม CORS / token) |
@@ -208,3 +241,4 @@
 | 5 ธ.ค. 2569 | ปรับให้ตรงโค้ด `a34f35b`: `/save` เขียน-อ่าน Mongo จริง (`GET` คืน raw JSON) · ข้อ 3 เพิ่มตารางสถานะตอบกลับ + `saved_at` เป็น RFC 3339 + `id` ต้องเป็น UUID · ข้อ 4 โครง `saves` จริง (`search_field` · `raw` เป็น string · index `player_id_unique`) + หมายเหตุย้าย index · ข้อ 6 อัปเดตสถานะ · ข้อ 10 เพิ่มเรื่องรูปแบบ `player_id` / `saved_at` |
 | 6 ธ.ค. 2569 | ข้อ 6/9: ทำ "ค่าตั้ง" เสร็จ — `GetEnvVar` ตัด `\r` · fallback `os.Getenv` · พอร์ตจาก `PORT` (ค่าเริ่มต้น 8081) |
 | 6 ธ.ค. 2569 | ข้อ 3/6: `POST /save` จำกัด body 2 MB (`MaxBytesReader` → `400`) · `saved_at` ผิดรูปตอบ `400` แทน `500` · `go mod tidy` ตัด `mongo-driver` v1 |
+| 6 ธ.ค. 2569 | ข้อ 3/4/6: เพิ่ม `POST /register` (ไม่พบ `player_id` → insert `players` · พบแล้ว → อัปเดต `last_seen` · ตอบ `201` ทั้งคู่ ไม่มี `409`) + unique index `player_id_unique` ของ `players` |
