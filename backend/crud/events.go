@@ -102,8 +102,10 @@ func (e EventCRUD) log(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// NOTE: หา player และอัปเดต last_seen ในคำสั่งเดียว (ไม่พบ = ErrNoDocuments · ไม่ upsert)
 	filter := bson.D{{Key: "player_id", Value: id}}
-	result := e.player_coll.FindOne(e.ctx, filter)
+	update := bson.D{{Key: "$set", Value: bson.D{{Key: "last_seen", Value: time.Now()}}}}
+	result := e.player_coll.FindOneAndUpdate(e.ctx, filter, update)
 	switch err := result.Err(); err {
 	case mongo.ErrNoDocuments:
 		msg := fmt.Sprintf("Event CRUD: Player with id '%s' doesn't exist\n", id)

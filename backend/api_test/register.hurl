@@ -1,4 +1,4 @@
-# ครั้งแรก → 201 insert ใหม่ (รันซ้ำได้ → 201 เหมือนกัน แต่เป็นแค่อัปเดต last_seen)
+# ครั้งแรก → 201 insert ใหม่ (รันซ้ำได้ → 201 เหมือนกัน แต่ไม่เขียนอะไร)
 POST http://localhost:8081/register
 [Options]
 output: -
@@ -13,11 +13,10 @@ HTTP 201
 [Asserts]
 jsonpath "$.msg" == "ok"
 
-# id เดิมอีกครั้ง → 201 (ไม่สร้างใหม่ · อัปเดตเฉพาะ last_seen · ไม่ชน unique index)
+# id เดิมอีกครั้ง → 201 (ไม่สร้างใหม่ · ไม่แก้ document เดิม · ไม่ชน unique index · last_seen อัปเดตจาก /log)
 POST http://localhost:8081/register
 [Options]
 output: -
-delay: 3s
 ```json
 {
   "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11",

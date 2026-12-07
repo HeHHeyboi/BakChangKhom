@@ -46,8 +46,6 @@ func (p PlayerCRUD) Register(router *handler.Router) {
 	router.POST("/register", p.register)
 }
 
-// register ลงทะเบียนผู้เล่นใหม่ · เกมเรียกครั้งเดียวตอนที่ผู้เล่นได้ player_id ครั้งแรก
-// (id ซ้ำ = 409 · เกมถือว่าลงทะเบียนแล้ว ไม่ต้องเรียกอีก)
 func (p PlayerCRUD) register(w http.ResponseWriter, req *http.Request) {
 	req.Body = http.MaxBytesReader(w, req.Body, limitRegisterBody)
 
@@ -78,38 +76,19 @@ func (p PlayerCRUD) register(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// NOTE: upsert ด้วย $setOnInsert → ไม่พบ = insert ใหม่ · พบแล้ว = ไม่แก้อะไร (last_seen อัปเดตจาก POST /log)
+	now := time.Now()
+	player := Player{
+		PlayerId:  body.PlayerId,
+		Guest:     body.Guest,
+		FirstSeen: now,
+		LastSeen:  now,
+		Consent:   body.Consent,
+	}
 	filter := bson.D{{Key: "player_id", Value: body.PlayerId}}
-	var player Player
-	result := p.coll.FindOne(p.ctx, filter)
-	switch err := result.Err(); err {
-	case mongo.ErrNoDocuments:
-		now := time.Now()
-		player := Player{
-			PlayerId:  body.PlayerId,
-			Guest:     body.Guest,
-			FirstSeen: now,
-			LastSeen:  now,
-			Consent:   body.Consent,
-		}
-		_, err := p.coll.InsertOne(p.ctx, player)
-		if err != nil {
-			writeErrorResponse(w, http.StatusInternalServerError, "Player Collection Error: "+err.Error())
-			return
-		}
-	case nil:
-		err := result.Decode(&player)
-		if err != nil {
-			writeErrorResponse(w, http.StatusInternalServerError, "Player Collection Error: "+err.Error())
-			return
-		}
-
-		player.LastSeen = time.Now()
-		_, err = p.coll.ReplaceOne(p.ctx, filter, player)
-		if err != nil {
-			writeErrorResponse(w, http.StatusInternalServerError, "Player Collection Error: "+err.Error())
-			return
-		}
-	default:
+	update := bson.D{{Key: "$setOnInsert", Value: player}}
+	_, err = p.coll.UpdateOne(p.ctx, filter, update, options.UpdateOne().SetUpsert(true))
+	if err != nil {
 		writeErrorResponse(w, http.StatusInternalServerError, "Player Collection Error: "+err.Error())
 		return
 	}
