@@ -62,7 +62,7 @@ func push(file: String, cols: Array, values: Array) -> void:
 	var ts = get_node_or_null(^"/root/EventManager")
 	var t: TimeSystem = ts.time_system if ts else null
 	queue.append({
-		"file": file.get_basename(), "ts": Time.get_datetime_string_from_system(),
+		"file": file.get_basename(), "timestamp": Time.get_datetime_string_from_system(),
 		"ch": t.chapter() if t else 0, "day": t.shift_in_week() if t else 0, "data": data,
 	})
 	while queue.size() > MAX_QUEUE:

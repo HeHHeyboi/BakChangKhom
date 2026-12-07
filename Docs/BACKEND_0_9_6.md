@@ -84,9 +84,9 @@
   "version": "0.9.6-beta1",
   "platform": "web",
   "events": [
-    { "file": "session", "ts": "2026-12-03T20:15:00", "ch": 1, "day": 2,
+    { "file": "session", "timestamp": "2026-12-03T20:15:00", "ch": 1, "day": 2,
       "data": { "kind": "start" } },
-    { "file": "repair",  "ts": "2026-12-03T20:21:13", "ch": 1, "day": 2,
+    { "file": "repair",  "timestamp": "2026-12-03T20:21:13", "ch": 1, "day": 2,
       "data": { "part": "part_ram", "score": 85, "stars": 2, "gave_up": false } }
   ]
 }
@@ -99,7 +99,7 @@
 | `platform`      | string                         | `"web"`                             | `web` · `windows` · `linux` · `mac`                                                                              |
 | `events`        | array of object                | —                                   | 1–50 แถว                                                                                                         |
 | `events[].file` | string                         | `"repair"`                          | ชื่อไฟล์ CSV เดิมของ Playlog (`session` · `repair` · `city` · `ending` · `events` · `learn_log` …) → ไม่ต้องคิดรูปแบบใหม่ |
-| `events[].ts`   | string (ISO 8601 ไม่มี timezone) | `"2026-12-03T20:21:13"`             | เวลาในเครื่องผู้เล่น                                                                                                  |
+| `events[].timestamp` | string (ISO 8601 ไม่มี timezone) | `"2026-12-03T20:21:13"`             | เวลาในเครื่องผู้เล่น                                                                                                  |
 | `events[].ch`   | int                            | `1`                                 | บท 1–12 (= เดือนในเกม)                                                                                            |
 | `events[].day`  | int                            | `2`                                 | วันเปิดร้านในบท 1–4                                                                                                 |
 | `events[].data` | object                         | `{"part": "part_ram", "score": 85}` | คอลัมน์ของแถวนั้น · ค่าเป็น string / int / float / bool · เซิร์ฟเวอร์ไม่บังคับโครง (เก็บตามที่ส่งมา)                             |
@@ -152,7 +152,7 @@
 | collection | 1 document =    | ฟิลด์หลัก (ชนิด)                                                                                                                                                                                                                                                                                     | index                                                                                    |
 | ---------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `players`  | ผู้เล่น 1 คน       | `_id` (ObjectID) · `player_id` (string) · `guest` (bool) · `first_seen` (date) · `last_seen` (date) · `platform` (string) · `version` (string · เวอร์ชันเกม) · `consent` (bool)                                                                                                                    | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์ · `POST /register` insert ตอนไม่พบ · พบแล้วอัปเดต `last_seen`) |
-| `events`   | event 1 แถว     | `_id` (ObjectID) · `player_id` (string) · `session_id` (string) · `file` (string) · `ts` (string) · `ch` (int) · `day` (int) · `data` (object) · `received_at` (date · เวลาเซิร์ฟเวอร์)                                                                                                             | `{player_id, ts}` · `{file}`                                                             |
+| `events`   | event 1 แถว     | `_id` (ObjectID) · `player_id` (string) · `session_id` (string) · `file` (string) · `timestamp` (string) · `ch` (int) · `day` (int) · `data` (object) · `received_at` (date · เวลาเซิร์ฟเวอร์)                                                                                                             | `{player_id, timestamp}` · `{file}`                                                             |
 | `saves`    | เซฟล่าสุดของ 1 คน | `_id` (ObjectID) · `player_id` (string · UUID) · `search_field` (object: `version` int · `chapter` int · `day` int · `save_at` date · `play_time` int · `ending` string · `money` int · `reputation` int · `rank_level` int) · `raw` (**string** · เซฟทั้งก้อน) · `update_at` (date · เวลาเซิร์ฟเวอร์) | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์) · `{chapter, day}` ยังไม่ทำ |
 
 > upsert `players` / `saves` ด้วย filter `{player_id: <id>}` (ไม่ใช้ `_id`) · `players` กับ `saves` ผูกกันด้วย `player_id`
