@@ -1,10 +1,13 @@
-# ครั้งแรก → 201 insert ใหม่ (รันซ้ำได้ → 201 เหมือนกัน แต่ไม่เขียนอะไร)
+# รัน: hurl --test api_test/register.hurl
+# player_id สุ่มใหม่ทุกรอบ (newUuid) → ทุกรอบครั้งแรกคือ insert ใหม่จริง · ครั้งที่สองของรอบเดียวกันคือ id ซ้ำ
+# ครั้งแรก → 201 insert ใหม่
 POST http://localhost:8081/register
 [Options]
+variable: player_id={{newUuid}}
 output: -
 ```json
 {
-  "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11",
+  "player_id": "{{player_id}}",
   "guest": false,
   "consent": true
 }
@@ -13,13 +16,13 @@ HTTP 201
 [Asserts]
 jsonpath "$.msg" == "ok"
 
-# id เดิมอีกครั้ง → 201 (ไม่สร้างใหม่ · ไม่แก้ document เดิม · ไม่ชน unique index · last_seen อัปเดตจาก /log)
+# id เดิมอีกครั้ง → 201 (เรียกซ้ำปลอดภัย · ไม่สร้างใหม่ · ไม่แก้ document เดิม · ไม่ชน unique index · last_seen อัปเดตจาก /log)
 POST http://localhost:8081/register
 [Options]
 output: -
 ```json
 {
-  "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11",
+  "player_id": "{{player_id}}",
   "guest": false,
   "consent": true
 }
@@ -42,7 +45,7 @@ POST http://localhost:8081/register
 [Options]
 output: -
 ```json
-{ "player_id": "7c1d3a6f-4b7e-4c64-8b54-1e8f5b3a2d22", "guest": true, "consent": false }
+{ "player_id": "{{player_id}}", "guest": true, "consent": false }
 ```
 HTTP 400
 

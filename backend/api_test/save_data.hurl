@@ -1,10 +1,13 @@
-GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+# รัน: hurl --test api_test/save_data.hurl
+# save_id สุ่มใหม่ทุกรอบ (newUuid) → รันซ้ำได้ GET แรกจึงได้ 404 เสมอ (ไม่ชนเซฟของรอบก่อน)
+GET http://localhost:8081/save/{{save_id}}
 [Options]
+variable: save_id={{newUuid}}
 output: -
 HTTP 404
 
 # ตัวอย่างเซฟ (เซิร์ฟเวอร์อ่านเฉพาะฟิลด์ใน crud.SaveReqBody · ตัวอย่างนี้ใช้ version 12)
-POST http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+POST http://localhost:8081/save/{{save_id}}
 [Options]
 output: -
 ```json
@@ -176,14 +179,14 @@ output: -
 ```
 HTTP 201
 
-GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+GET http://localhost:8081/save/{{save_id}}
 [Options]
 output: -
 HTTP 200
 
 # POST ซ้ำ id เดิม — ต้อง replace เซฟเดิม (upsert) ไม่ใช่สร้างใหม่/ชน unique index
 # เปลี่ยนค่า money · reputation · rank_level · playtime · shift · saved_at
-POST http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+POST http://localhost:8081/save/{{save_id}}
 [Options]
 output: -
 ```json
@@ -204,7 +207,7 @@ output: -
 HTTP 201
 
 # หลังอัปเดต GET ต้องได้ค่าใหม่ ไม่ใช่ค่าเดิมจาก POST แรก
-GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
+GET http://localhost:8081/save/{{save_id}}
 [Options]
 output: -
 HTTP 200
