@@ -20,6 +20,15 @@ var user_id := ""
 var player_id := ""
 var guest := false
 var consent := true
+## [0.9.6] โหมดนักพัฒนา (เมนูดีบัก F1 · ปุ่มข้าม phase F2) — เปิดได้เฉพาะ 2 dev ด้วยรหัสนักพัฒนา (เก็บแค่ค่าแฮช)
+## รันจาก Godot editor (มี feature "editor") = เปิดเสมอ · เกมที่ export แล้ว = ต้องพิมพ์รหัสในหน้าเข้าเกม → "มีรหัสผู้เล่นแล้ว"
+## เพิ่ม dev: sha256("bck-dev:" + รหัส) ใส่ใน DEV_HASHES · รหัสจริงห้ามใส่ในรีโป
+const DEV_SALT := "bck-dev:"
+const DEV_HASHES := {
+	"ddc8a256e741f54f4a422461c54ec9cbc366cdb4574fa8c973d1a2534aacabf7": "PANANG",
+	"b3eed79147cb04c5a43540cc44073721f7fe8e4f5cf1a8c36f6f0486b5abd9c5": "HEHHEY",
+}
+var dev_hash := "" ## แฮชรหัสนักพัฒนาที่ปลดล็อกบนเครื่องนี้ ("" = ไม่ใช่ dev)
 var registered := false ## backend ตอบรับ /register แล้ว (ส่งครั้งเดียวต่อ player_id)
 var generated := false ## user_id นี้เกมสุ่มให้ (สมัครใหม่) → ถ้า backend บอกว่ารหัสซ้ำ (409) สุ่มใหม่ได้
 var _known := { } ## user_id → player_id ที่เคยใช้บนเครื่องนี้
@@ -33,13 +42,44 @@ func _ready() -> void:
 		register.call_deferred()
 
 
+func is_dev() -> bool:
+	return OS.has_feature("editor") or DEV_HASHES.has(dev_hash)
+
+
+## ชื่อ dev ที่ปลดล็อก ("" = ไม่ได้ปลดล็อกด้วยรหัส)
+func dev_name() -> String:
+	return String(DEV_HASHES.get(dev_hash, ""))
+
+
+static func dev_hash_of(code: String) -> String:
+	return (DEV_SALT + code.strip_edges().to_upper()).sha256_text()
+
+
+## พิมพ์รหัสนักพัฒนา → ปลดล็อกบนเครื่องนี้ · คืน true ถ้ารหัสถูก
+func unlock_dev(code: String) -> bool:
+	var h := dev_hash_of(code)
+	if not DEV_HASHES.has(h):
+		return false
+	dev_hash = h
+	save_profile()
+	Playlog.append("login.csv", ["user_id", "player_id", "guest", "consent", "platform"], ["DEV:" + dev_name(), player_id, guest, consent, platform()])
+	changed.emit()
+	return true
+
+
+func lock_dev() -> void:
+	dev_hash = ""
+	save_profile()
+	changed.emit()
+
+
 func has_profile() -> bool:
 	return player_id != "" and user_id != ""
 
 
 ## ชื่อที่โชว์บนเมนูหลัก
 func display_name() -> String:
-	return ("ผู้เยี่ยมชม " + user_id) if guest else user_id
+	return (("ผู้เยี่ยมชม " + user_id) if guest else user_id) + (" · DEV" if dev_name() != "" else "")
 
 
 ## ตรวจรหัสที่พิมพ์ · คืน "" = ใช้ได้ · ไม่งั้นคืนข้อความบอกผู้เล่น
@@ -142,6 +182,7 @@ func load_profile() -> void:
 	consent = bool(c.get_value("player", "consent", true))
 	registered = bool(c.get_value("player", "registered", false))
 	generated = bool(c.get_value("player", "generated", false))
+	dev_hash = String(c.get_value("player", "dev", ""))
 	_known = c.get_value("player", "known", { })
 
 
@@ -153,6 +194,7 @@ func save_profile() -> void:
 	c.set_value("player", "consent", consent)
 	c.set_value("player", "registered", registered)
 	c.set_value("player", "generated", generated)
+	c.set_value("player", "dev", dev_hash)
 	c.set_value("player", "known", _known)
 	c.save(PATH)
 
@@ -189,6 +231,7 @@ func register_body() -> Dictionary:
 		"player_id": player_id,
 		"user_id": user_id,
 		"generated": generated,
+		"dev": dev_name() != "", # [0.9.6] แอดมินกรองข้อมูล dev ออกได้
 		"guest": guest,
 		"platform": platform(),
 		"version": Playlog.game_version(),

@@ -21,6 +21,9 @@ func _ready() -> void:
 		for i in ev.totalTask:
 			jump_points.append({ "label": "▶ เควสต์ %d: %s" % [i + 1, ev._tasks[i].quest_text_th], "call": _play_quest.bind(i) })
 	jump_points.append({ "label": "✓ จบเควสต์หลักทั้งหมด → เริ่มลูปร้าน", "call": _complete_quest.bind(999) })
+	jump_points.append({ "label": "🔒 ปิดโหมดนักพัฒนาบนเครื่องนี้", "call": func() -> void: # [0.9.6]
+		PlayerProfile.lock_dev()
+		visible = false })
 	jump_points += [
 		{
 			# [Claude 2 ต.ค. 2569] เปิดมินิเกมตรง ๆ ไม่แตะเควสต์หลัก (Part ที่ยังไม่มีเควสต์)
@@ -189,6 +192,9 @@ func _on_jump_point_pressed(point: Dictionary) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == TOGGLE_KEY:
+		if not PlayerProfile.is_dev(): # [0.9.6] เฉพาะนักพัฒนา (editor หรือปลดล็อกด้วยรหัสนักพัฒนา)
+			visible = false
+			return
 		visible = !visible
 		get_viewport().set_input_as_handled()
 

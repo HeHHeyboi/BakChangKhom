@@ -65,7 +65,7 @@ func _ready() -> void:
 	_set_phase(_start_phase()) # [0.6.0 ขั้น E] เล่นต่อจากครึ่งตรวจ = เริ่มที่จุดแบ่ง
 	if not guide_on():
 		_say_try_yourself.call_deferred()
-	if OS.is_debug_build():
+	if PlayerProfile.is_dev(): # [0.9.6] เดิม OS.is_debug_build() → export แบบ debug ใครก็กด F2 ข้าม phase ได้
 		_debug_build_ui()
 
 

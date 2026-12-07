@@ -271,6 +271,11 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _refresh() -> void:
 	var raw := id_edit.text
+	if PlayerProfile.DEV_HASHES.has(PlayerProfile.dev_hash_of(raw)):
+		enter_btn.disabled = false
+		hint.text = "รหัสนักพัฒนา → เปิดโหมดดีบัก (F1)"
+		hint.add_theme_color_override(&"font_color", C_OK)
+		return
 	var empty := PlayerProfile.clean_id(raw) == ""
 	var msg := "" if empty else PlayerProfile.check_id(raw)
 	enter_btn.disabled = empty or msg != ""
@@ -293,6 +298,13 @@ func _on_new() -> void:
 
 func _on_enter() -> void:
 	if enter_btn.disabled:
+		return
+	if PlayerProfile.unlock_dev(id_edit.text): # [0.9.6] รหัสนักพัฒนา ไม่ใช่รหัสผู้เล่น → เปิดโหมด dev แล้วให้เลือกเข้าเกมต่อ
+		id_edit.text = PlayerProfile.user_id if PlayerProfile.has_profile() and not PlayerProfile.guest else ""
+		hint.text = "เปิดโหมดนักพัฒนาแล้ว (%s) · ใส่รหัสผู้เล่นหรือกลับไปเลือกต่อ" % PlayerProfile.dev_name()
+		hint.add_theme_color_override(&"font_color", C_OK)
+		if PlayerProfile.has_profile() and can_cancel:
+			_close()
 		return
 	if PlayerProfile.login(id_edit.text, consent_box.button_pressed):
 		_close()

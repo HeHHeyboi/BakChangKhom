@@ -124,6 +124,15 @@ func _ready() -> void:
 	await _frames(2)
 	_check(not is_instance_valid(lp) and PlayerProfile.user_id == "S01", "ยกเลิก → ไม่เปลี่ยนผู้เล่น")
 
+	# ---- [0.9.6] โหมดนักพัฒนา: รหัสผิดเปิดไม่ได้ · เก็บแค่แฮช · editor = dev เสมอ
+	_check(not PlayerProfile.unlock_dev("DEV-XXXX-XXXX-XXXX") and PlayerProfile.dev_name() == "", "รหัสนักพัฒนาผิด → ไม่เปิด")
+	_check(PlayerProfile.DEV_HASHES.size() == 2 and not FileAccess.get_file_as_string("res://Scripts/Core/player_profile.gd").contains("DEV-B3WN"), "dev 2 คน · ในโค้ดมีแต่แฮช ไม่มีรหัสจริง")
+	_check(PlayerProfile.is_dev() == OS.has_feature("editor"), "รันจาก editor = dev")
+	PlayerProfile.dev_hash = PlayerProfile.DEV_HASHES.keys()[0]
+	_check(PlayerProfile.dev_name() == "PANANG" and PlayerProfile.display_name().ends_with("DEV") and PlayerProfile.register_body().dev == true, "ปลดล็อกแล้ว → ชื่อ dev · ป้าย DEV · แจ้ง backend dev=true")
+	PlayerProfile.lock_dev()
+	_check(PlayerProfile.dev_name() == "" and PlayerProfile.register_body().dev == false, "ปิดโหมดนักพัฒนา")
+
 	# ---- ไม่มี URL / ไม่ยินยอม = ไม่ส่งอะไรออก
 	PlayerProfile.registered = false
 	PlayerProfile.register()
