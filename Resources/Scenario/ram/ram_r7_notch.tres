@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ram_r7_notch"
+part = &"part_ram"
+title = "R-7 เพิ่มแรมเองแล้วไม่ติด"
+symptom = "ซื้อแรมมาเพิ่มเอง ใส่แล้วเปิดไม่ติด ถอดออกกลับใช้ได้"
+job_title = "ใส่แรมแท่งใหม่ให้ถูก"
+cause = "แรมแท่งใหม่ใส่โดยรอยบากไม่ตรงกับสันในสล็อต เลยลงไม่สุดและสลักไม่ล็อก"
+lines = Dictionary[String, String]({"DIAGNOSIS_CLUE_DUST": "แรมแท่งใหม่ลอยอยู่ รอยบากไม่ตรงกับสันในสล็อต|ขาทองยังใหม่เอี่ยม ไม่ต้องทำความสะอาดเลย"})
+diag_choices = PackedStringArray("แรมแท่งใหม่ใส่ไม่สุด รอยบากไม่ตรง", "แรมแท่งใหม่เสีย", "เมนบอร์ดเพิ่มแรมไม่ได้", "ต้องลงวินโดวส์ใหม่")
+diag_wrong = "ขาทองยังใหม่อยู่ ลองดูว่าแรมแท่งใหม่จมลงสล็อตสุดหรือยัง"
+diag_correct = "ถูก รอยบากไม่ตรงเลยกดลงไม่สุด กลับด้านให้ตรงแล้วกดจนสลักล็อกเอง"
+optional_phases = PackedStringArray("CLEAN")
+decoy = "ถ้าฝืนกดแรงทั้งที่รอยบากไม่ตรง แรมกับสล็อตหักได้"
+teach = "ดูรอยบากให้ตรงก่อนกด กดลงตรง ๆ จนสลักสองข้างดีดล็อกเอง"
+flags = {"ram_clean": true}
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

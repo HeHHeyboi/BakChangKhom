@@ -95,6 +95,9 @@ static func append(file: String, cols: Array, values: Array) -> void:
 		row.append(_cell(v))
 	f.store_line(",".join(row))
 	f.close()
+	var ol = (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"OnlineLog") if Engine.get_main_loop() else null
+	if ol: # [0.9.6] ส่งขึ้น backend ด้วย (OnlineLog เช็กยินยอม/เทสต์เอง)
+		ol.push(file, cols, values)
 
 
 static func _cell(v: Variant) -> String:
@@ -201,8 +204,9 @@ func export_zip(dest_dir := "") -> Dictionary:
 		z.close_file()
 		n += 1
 	z.start_file("info.txt")
-	z.write_file(("game_version=%s\nexported=%s\nplaytime_sec=%d\nos=%s\nfiles=%d\n" % [
+	z.write_file(("game_version=%s\nexported=%s\nplaytime_sec=%d\nos=%s\nfiles=%d\nuser_id=%s\nplayer_id=%s\n" % [
 		game_version(), Time.get_datetime_string_from_system(), roundi(GameState.playtime_sec), OS.get_name(), n,
+		PlayerProfile.user_id, PlayerProfile.player_id, # [0.9.6]
 	]).to_utf8_buffer())
 	z.close_file()
 	z.close()

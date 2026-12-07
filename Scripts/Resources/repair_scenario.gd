@@ -42,6 +42,8 @@ extends Resource
 @export_range(0.0, 5.0, 0.1) var weight := 1.0
 ## ยศขั้นต่ำ (GameState.rank_level · 0 = ช่างมือใหม่ = ทุกยศ)
 @export_range(0, 4) var min_rank := 0
+## [0.9.6] เปิดตั้งแต่เดือนนี้ (1 = ทั้งปี) · อาการชุดใหม่เปิด พ.ค./ส.ค. ให้กลางปีมีงานที่ยังไม่เคยเจอ (ผลทดสอบ 7 ธ.ค.: ถึงวันที่ 18 เจอครบแล้ว)
+@export_range(1, 12) var min_month := 1
 
 
 func problems() -> PackedStringArray:

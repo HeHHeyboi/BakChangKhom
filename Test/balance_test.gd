@@ -180,7 +180,7 @@ func play_year(lv: StringName, s: int) -> Dictionary:
 	var returned := 0
 	for o: RepairShelf.Order in DayLoop.shelf.history:
 		returned += 1 if o.state == RepairShelf.State.RETURNED else 0
-	return { "level": lv, "seed": s, "months": rows.size(), "hits": hits, "closed": GameState.shop_closed, "profit": profit, "rows": rows, "jobs": jobs, "money": GameState.money, "rep": GameState.reputation, "shelf": GameState.shelf_slots, "storage": GameState.storage_slots, "returned": returned, "close": close, "regular": regular, "heard": heard, "rank_m": rank_m, "exams": exams, "helper": helper_runs, "helper_money": helper_money, "requests": requests_done, "req_money": request_money, "insp": inspections, "fair": GameState.group_fair_count, "avg_fee": _avg_fee(), "ach": GameState.achievements.size(), "events": GameState.event_log.size(), "scam": int(GameState.event_state.get("scam_lost", 0)), "gifts": GameState.gifts_received.size(), "club": [&"phum", &"fern", &"oat", &"namwan"].map(func(id: StringName) -> int: return GameState.affinity(id)).max(), "min_tier": String(EndingBook.min_report().tier), "rank_end": GameState.rank(), "ex": ex_stats.duplicate(), "city": int(GameState.city.get("visits", 0)), "city_pay": city_pay }
+	return { "level": lv, "seed": s, "months": rows.size(), "hits": hits, "closed": GameState.shop_closed, "profit": profit, "rows": rows, "jobs": jobs, "money": GameState.money, "rep": GameState.reputation, "shelf": GameState.shelf_slots, "storage": GameState.storage_slots, "returned": returned, "close": close, "regular": regular, "heard": heard, "rank_m": rank_m, "exams": exams, "helper": helper_runs, "helper_money": helper_money, "requests": requests_done, "req_money": request_money, "insp": inspections, "fair": GameState.group_fair_count, "avg_fee": _avg_fee(), "ach": GameState.achievements.size(), "events": GameState.event_log.size(), "scam": int(GameState.event_state.get("scam_lost", 0)), "gifts": GameState.gifts_received.size(), "club": [&"phum", &"fern", &"oat", &"namwan"].map(func(id: StringName) -> int: return GameState.affinity(id)).max(), "min_tier": String(EndingBook.min_report().tier), "rank_end": GameState.rank(), "ex": ex_stats.duplicate(), "city": int(GameState.city.get("visits", 0)), "city_pay": city_pay, "missions": _missions_line() }
 
 
 ## 1 วันเปิดร้าน · คืนจำนวนงานที่ซ่อม
@@ -643,6 +643,10 @@ func _report(res: Dictionary) -> void:
 				"%s#%d" % [lv, r.seed], "/".join([1, 2, 3, 4].map(func(k: int) -> String: return str(rm.get(k, "-")))),
 				int(r.get("exams", 0)), int(r.get("close", 0)), int(r.get("regular", 0)), int(r.get("heard", 0)), int(r.get("helper", 0)), int(r.get("helper_money", 0))])
 			print("BAL %-14s [0.6.0] คำขอ %d เรื่อง ฿%d · ครึ่งตรวจแล้วรอของ %d ครั้ง · ตัดสินกลุ่มแฟร์ %d · มาเอาคืน %d · งาน %d · ค่าแรงเฉลี่ย ฿%d" % ["%s#%d" % [lv, r.seed], int(r.get("requests", 0)), int(r.get("req_money", 0)), int(r.get("insp", 0)), int(r.get("fair", 0)), int(r.get("returned", 0)), int(r.get("jobs", 0)), int(r.get("avg_fee", 0))])
+	print("BAL ===== [0.9.6] ภารกิจประจำเดือน (ทำได้/3 ต่อเดือน ม.ค.→ธ.ค.) =====")
+	for lv in res:
+		for r in res[lv]:
+			print("BAL %-14s %s" % ["%s#%d" % [lv, r.seed], String(r.get("missions", ""))])
 	print("BAL ===== [0.7.0] อีเวนต์ · ใบประกาศ =====")
 	for lv in res:
 		for r: Dictionary in res[lv]:
@@ -680,3 +684,13 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
 	print("T ", "PASS " if ok else "FAIL ", what)
+
+
+## [0.9.6] ภารกิจประจำเดือนที่ทำได้ เช่น "3 2 1 3 …" (ม.ค.→ธ.ค.)
+func _missions_line() -> String:
+	var out := PackedStringArray()
+	var all: Dictionary = GameState.story_flags.get("missions", { })
+	for m in range(1, 13):
+		var st: Dictionary = all.get("m%d" % m, { })
+		out.append(str((st.get("done", []) as Array).size()) if not st.is_empty() else "-")
+	return " ".join(out)

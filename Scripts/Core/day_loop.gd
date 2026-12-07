@@ -138,6 +138,7 @@ var _recent: Array[CustomerCase] = []
 const RECENT_MEMORY := 10
 ## [0.2.5] ป้ายแจ้งลูกค้าเข้าร้าน (Scene/UI/visitor_toast.tscn ใน ToastLayer ชั้น 104)
 const VISITOR_TOAST_SCENE := preload("res://Scene/UI/visitor_toast.tscn")
+const CARD_THEME := preload("res://Assets/UI/card_theme.tres") ## [0.9.6] ธีมปุ่มการ์ดในร้าน
 var visitor_toast: VisitorToast
 ## [8 พ.ย.] ปุ่ม "งาน" ระหว่างซ่อม (Scene/UI/job_reminder.tscn ใน ReminderLayer ชั้น 11)
 const JOB_REMINDER_SCENE := preload("res://Scene/UI/job_reminder.tscn")
@@ -2565,6 +2566,13 @@ func end_shift() -> void:
 	if ts == null:
 		return
 	_auto_handover()
+	MissionBook.update(ts.month()) # [0.9.6] ภารกิจประจำเดือน (บอท/ซ่อนการ์ดก็ยังได้รางวัล)
+	if not quiet: # [0.9.6] แถว "จบวัน" = ตอบคำถาม "ผู้เล่นไปถึงไหน" (CSV + backend)
+		var m := ts.month()
+		Playlog.append("day_end.csv", ["shift", "chapter", "day", "money", "reputation", "rank", "month_profit", "month_target", "missions_done", "playtime_sec"], [
+			ts.shift, ts.chapter(), ts.shift_in_week(), GameState.money, GameState.reputation, GameState.rank(), GameState.month_profit(m), GameState.target_of(m), MissionBook.done_count(m), roundi(GameState.playtime_sec),
+		])
+	OnlineLog.flush() # [0.9.6] จบวัน → ส่งข้อมูลการเล่นที่ค้าง
 	var ot := ot_slots_now()
 	if ot > 0:
 		GameState.add_money(-ot * _econ().ot_cost_per_slot, &"ot_power", "ล่วงเวลา %d เทิร์น" % ot)
@@ -4259,7 +4267,7 @@ func _ensure_ui(layer_name: NodePath, layer_no: int, scene: PackedScene) -> Node
 
 func _card_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.97, 0.94, 0.87, 0.97)
+	sb.bg_color = Color(0.94, 0.84, 0.66, 0.97)
 	sb.border_color = Color(0.45, 0.3, 0.15)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(14)
@@ -4274,6 +4282,7 @@ func _build_ui() -> void:
 	_panel.position = Vector2(772, 120)
 	_panel.custom_minimum_size = Vector2(364, 0)
 	_panel.add_theme_stylebox_override("panel", _card_style())
+	_panel.theme = CARD_THEME # [0.9.6] ปุ่มครีม-น้ำตาลแบบเดียวกับใบรับเครื่อง (เดิมปุ่มเทาของ Godot)
 	add_child(_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)

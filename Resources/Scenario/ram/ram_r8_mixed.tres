@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ram_r8_mixed"
+part = &"part_ram"
+title = "R-8 แรมสองแท่งคนละสเปก"
+symptom = "ใช้ไปสักพักจอฟ้าเด้ง บางวันรีสตาร์ตเองกลางงาน"
+job_title = "เปลี่ยนแรมให้เป็นรุ่นเดียวกัน"
+cause = "แรมสองแท่งคนละยี่ห้อคนละความเร็ว ทำงานด้วยกันไม่ลงตัว ต้องเปลี่ยนให้สเปกตรงกัน"
+lines = Dictionary[String, String]({"DIAGNOSIS_CLUE_DUST": "สติกเกอร์บนแรมสองแท่งคนละยี่ห้อกันเลย|แท่งหนึ่ง 2400 อีกแท่ง 3200 ความเร็วไม่เท่ากัน"})
+diag_choices = PackedStringArray("แรมสองแท่งคนละสเปก ทำงานร่วมกันไม่ดี", "ขาทองแรมสกปรก", "การ์ดจอเสีย", "ฮาร์ดดิสก์ใกล้พัง")
+diag_wrong = "ลองอ่านสติกเกอร์บนแรมทั้งสองแท่งเทียบกันดู"
+diag_correct = "ถูก แรมคนละสเปกใส่รวมกันแล้วไม่เสถียร เปลี่ยนให้เป็นแท่งที่ตรงกัน"
+optional_phases = PackedStringArray("CLEAN")
+needs_part = &"ram_ddr4_8gb_used"
+part_alternatives = Array[StringName]([&"ram_ddr4_8gb_new"])
+part_hint = "ต้องใช้แรม DDR4 แท่งที่สเปกตรงกับแท่งเดิม"
+decoy = "ทำความสะอาดอย่างเดียวดูเหมือนหาย แต่ไม่กี่วันจอฟ้าจะกลับมา"
+teach = "ใส่แรมหลายแท่งควรเป็นรุ่นและความเร็วเดียวกัน อ่านสติกเกอร์ก่อนซื้อเพิ่ม"
+flags = {"post": "การ์ด POST ผ่านขั้นแรม แต่ทดสอบแรมนาน ๆ แล้วเจอข้อผิดพลาด"}
+min_month = 8
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 8) — รอทีมตรวจความถูกต้อง

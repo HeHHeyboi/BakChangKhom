@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fp_f7_audio"
+part = &"part_front_panel"
+title = "F-7 แจ็คหูฟังหน้าเคสเงียบ"
+symptom = "เสียบหูฟังหน้าเครื่องไม่มีเสียง เสียบด้านหลังมีเสียง"
+job_title = "ต่อสายเสียงหน้าเคส"
+cause = "สาย HD_AUDIO หน้าเคสหลุดจากหัวบนบอร์ด ตอนมีคนถอดสายหน้าเคส"
+lines = Dictionary[String, String]({"INSPECT_BUTTON": "ปุ่มหน้าเคสใช้ได้ทุกปุ่ม", "INSPECT_RECENT": "หลานเพิ่งเปิดเคสเพิ่มพัดลมเมื่ออาทิตย์ก่อน"})
+diag_choices = PackedStringArray("สายเสียงหน้าเคสหลุดจากบอร์ด", "หูฟังเสีย", "การ์ดเสียงเสีย", "ลำโพงเสีย")
+diag_wrong = "ด้านหลังมีเสียง แปลว่าการ์ดเสียงดี ลองดูสายที่มาจากหน้าเคส"
+diag_correct = "ใช่ หัว HD_AUDIO หลุด เสียบกลับที่หัวมุมล่างของบอร์ดก็มีเสียง"
+optional_phases = PackedStringArray("DUAL_CHANNEL")
+decoy = "ถ้าซื้อหูฟังใหม่ให้ลูกค้า ก็ยังไม่มีเสียงอยู่ดี"
+teach = "แยกปัญหาด้วยการลองช่องอื่น ด้านหลังมีเสียงแต่หน้าเคสไม่มี ให้ดูสายหน้าเคส"
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

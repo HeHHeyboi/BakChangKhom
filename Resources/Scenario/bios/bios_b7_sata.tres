@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bios_b7_sata"
+part = &"part_bios"
+title = "B-7 โหมดดิสก์เปลี่ยนหลังล้างค่า"
+symptom = "ล้างค่า BIOS ตามคลิปแล้ววินโดวส์จอฟ้าตอนเปิด"
+job_title = "ตั้งโหมดดิสก์ใน BIOS"
+cause = "ล้างค่าแล้วโหมด SATA เปลี่ยนไปจากที่วินโดวส์ติดตั้งไว้ เลยบูตไม่ขึ้น"
+lines = Dictionary[String, String]({"INSPECT_STORAGE": "ดิสก์ยังขึ้นในรายการ แต่โหมด SATA ไม่ใช่ AHCI แล้ว|ลูกค้าบอกว่ากดล้างค่า BIOS ตามคลิปมา", "INSPECT_BOOT": "ลำดับบูตถูกต้อง"})
+diag_choices = PackedStringArray("โหมดดิสก์ใน BIOS เปลี่ยนไป", "ฮาร์ดดิสก์เสีย", "แรมเสีย", "ต้องลงวินโดวส์ใหม่")
+diag_wrong = "ดิสก์ยังเห็นอยู่ ลองดูการตั้งค่าดิสก์ใน BIOS ว่าเปลี่ยนไปหรือเปล่า"
+diag_correct = "ถูก โหมดดิสก์เปลี่ยนหลังล้างค่า ตั้งกลับเป็น AHCI ก็บูตได้"
+optional_phases = PackedStringArray("OS_INSTALL", "UPGRADE")
+decoy = "ถ้าลงวินโดวส์ใหม่ ข้อมูลลูกค้าหายโดยไม่จำเป็น"
+teach = "จดค่าที่ตั้งไว้ก่อนล้างค่า BIOS ทุกครั้ง แล้วเทียบหลังล้าง"
+min_month = 8
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 8) — รอทีมตรวจความถูกต้อง

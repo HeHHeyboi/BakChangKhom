@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mb_m7_film"
+part = &"part_mainboard"
+title = "M-7 ลืมลอกฟิล์มใต้ฮีตซิงก์"
+symptom = "ประกอบเครื่องใหม่เอง ใช้งานเบา ๆ ก็ร้อนจัด"
+job_title = "ลอกฟิล์มแล้วทาซิลิโคนใหม่"
+cause = "ฮีตซิงก์ใหม่ยังมีฟิล์มพลาสติกกันรอยติดอยู่ ความร้อนส่งผ่านไม่ได้"
+lines = Dictionary[String, String]({"INSPECT_PASTE": "ใต้ฮีตซิงก์มีแผ่นพลาสติกใส ๆ ติดอยู่|ซิลิโคนถูกทาทับฟิล์มเลย ความร้อนผ่านไม่ได้", "INSPECT_FINS": "ครีบใหม่เอี่ยม ไม่มีฝุ่นเลย"})
+diag_choices = PackedStringArray("ลืมลอกฟิล์มใต้ฮีตซิงก์ ความร้อนผ่านไม่ได้", "CPU เสีย", "พัดลมเล็กเกินไป", "ติดไวรัส")
+diag_wrong = "ของใหม่หมดทุกชิ้น ลองดูใต้ฮีตซิงก์ตรงที่แตะกับ CPU"
+diag_correct = "ใช่ ฟิล์มกันรอยกั้นความร้อนไว้ ลอกออกแล้วทาซิลิโคนใหม่"
+decoy = "ฮีตซิงก์ใหม่เอี่ยมดูไม่น่ามีปัญหา เลยมองข้ามจุดนี้ง่าย"
+teach = "ของใหม่บางชิ้นมีฟิล์มกันรอย ต้องลอกออกก่อนประกอบทุกครั้ง"
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

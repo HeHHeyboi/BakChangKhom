@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/UI/visitor_toast.gd" id="1_toast"]
+[ext_resource type="Theme" path="res://Assets/UI/card_theme.tres" id="card_theme_096"]
 
 [sub_resource type="StyleBoxFlat" id="SB_toast"]
 content_margin_left = 22.0
 content_margin_top = 8.0
 content_margin_right = 22.0
 content_margin_bottom = 10.0
-bg_color = Color(0.97, 0.94, 0.87, 0.96)
+bg_color = Color(0.94, 0.84, 0.66, 0.96)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -19,6 +20,7 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
 [node name="VisitorToast" type="PanelContainer"]
+theme = ExtResource("card_theme_096")
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5

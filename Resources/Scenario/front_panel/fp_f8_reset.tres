@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fp_f8_reset"
+part = &"part_front_panel"
+title = "F-8 ปุ่มรีเซ็ตจม"
+symptom = "เปิดเครื่องแล้วรีสตาร์ตเองวนไปเรื่อย ๆ ไม่เข้าวินโดวส์"
+job_title = "เปลี่ยนสวิตช์รีเซ็ต"
+cause = "ปุ่ม Reset หน้าเคสจมค้าง ส่งสัญญาณรีเซ็ตตลอดเวลา"
+lines = Dictionary[String, String]({"INSPECT_BUTTON": "ปุ่มรีเซ็ตจมอยู่ ไม่เด้งกลับขึ้นมา|ลองถอดสาย RESET SW ออก เครื่องเปิดผ่านเลย", "INSPECT_RECENT": "เด็ก ๆ ชอบเอาของวางพิงหน้าเครื่อง"})
+diag_choices = PackedStringArray("ปุ่มรีเซ็ตจมค้าง", "แรมเสีย", "วินโดวส์พัง", "พาวเวอร์ซัพพลายเสีย")
+diag_wrong = "เครื่องรีสตาร์ตเร็วมากก่อนถึงวินโดวส์ ลองดูปุ่มหน้าเคส"
+diag_correct = "ถูก ปุ่มรีเซ็ตจมค้าง เปลี่ยนสวิตช์ใหม่แล้วเครื่องเปิดปกติ"
+optional_phases = PackedStringArray("DUAL_CHANNEL")
+needs_part = &"fp_switch"
+part_hint = "ต้องใช้สวิตช์หน้าเคสตัวใหม่"
+decoy = "ถ้าลงวินโดวส์ใหม่ ข้อมูลหายแถมอาการไม่หาย"
+teach = "รีสตาร์ตวนก่อนเข้าระบบ ลองถอดสาย RESET SW ดูว่าหายไหม"
+flags = {"meter": "วัดขาสวิตช์รีเซ็ตแล้วต่อกันตลอด แม้ไม่ได้กด"}
+min_month = 8
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 8) — รอทีมตรวจความถูกต้อง

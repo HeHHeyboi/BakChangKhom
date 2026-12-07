@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mb_m6_fan"
+part = &"part_mainboard"
+title = "M-6 สายพัดลม CPU หลุด"
+symptom = "เปิดได้ไม่กี่นาทีก็ดับเอง เครื่องเงียบผิดปกติ"
+job_title = "เสียบสายพัดลม CPU"
+cause = "สายพัดลม CPU หลุดจากหัว CPU_FAN พัดลมไม่หมุน CPU ร้อนจนเครื่องตัดไฟ"
+lines = Dictionary[String, String]({"INSPECT_FINS": "พัดลมบนฮีตซิงก์ไม่หมุนเลย|ปลายสายพัดลมห้อยอยู่ ไม่ได้เสียบหัว CPU_FAN", "INSPECT_PASTE": "ซิลิโคนยังดีอยู่ ปัญหาไม่ได้อยู่ตรงนี้"})
+diag_choices = PackedStringArray("สายพัดลม CPU หลุด พัดลมไม่หมุน", "ซิลิโคนแห้ง", "พาวเวอร์ซัพพลายเสีย", "แรมหลวม")
+diag_wrong = "เครื่องเงียบผิดปกติแล้วดับเอง ลองดูว่าพัดลมหมุนไหม"
+diag_correct = "ถูก พัดลมไม่หมุน CPU ร้อนจนเครื่องตัดไฟป้องกันตัวเอง"
+decoy = "ถ้าเปลี่ยนซิลิโคนอย่างเดียว พัดลมก็ยังไม่หมุนอยู่ดี"
+teach = "เครื่องดับเองให้ดูพัดลม CPU ก่อน เสียบสายที่หัว CPU_FAN เสมอ"
+flags = {"meter": "วัดหัว CPU_FAN มีไฟสิบสองโวลต์ แต่ไม่มีสายพัดลมเสียบอยู่"}
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

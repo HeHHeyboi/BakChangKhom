@@ -458,16 +458,16 @@ func updateTime() -> void:
 func _update_turns() -> void:
 	var br := in_break()
 	var n := turns_left()
-	var col := Color.LIGHT_YELLOW
+	var col := Color(0.35, 0.2, 0.08) # [0.9.6] HUD พื้นครีม
 	var txt := turns_text(n)
 	if br != &"":
-		col = Color.LIGHT_GREEN
+		col = Color(0.15, 0.5, 0.2)
 		txt = "พักเที่ยง" if br == &"lunch" else "พักบ่าย"
 	elif current_minute >= CLOSE:
-		col = Color.SALMON
+		col = Color(0.75, 0.15, 0.1)
 		txt = "ล่วงเวลา" if current_minute > CLOSE else "ปิดร้าน"
 	elif n <= 4:
-		col = Color.ORANGE
+		col = Color(0.82, 0.4, 0.05)
 	timeText.add_theme_color_override("font_color", col)
 	timeText.text = txt
 	# [0.2.5] "จันทร์ 4 ม.ค." / "บทที่ 1 · มกราคม · วันที่ 1/4" (1 บท = 1 เดือน เปิดร้าน 4 วัน)

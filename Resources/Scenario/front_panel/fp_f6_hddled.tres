@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fp_f6_hddled"
+part = &"part_front_panel"
+title = "F-6 ไฟ HDD ไม่กระพริบ"
+symptom = "ไฟหน้าเครื่องดวงเล็กไม่เคยกระพริบเลย กลัวฮาร์ดดิสก์เสีย"
+job_title = "ต่อสายไฟ HDD LED"
+cause = "สาย HDD LED หน้าเคสไม่ได้เสียบเข้าพินบนบอร์ด ดิสก์ทำงานปกติดี"
+lines = Dictionary[String, String]({"INSPECT_BUTTON": "ปุ่มเปิดกับรีเซ็ตใช้ได้ปกติ", "INSPECT_RECENT": "ลูกค้าบอกว่าเพิ่งเปลี่ยนเคสใหม่เมื่อเดือนก่อน"})
+diag_choices = PackedStringArray("สาย HDD LED ไม่ได้เสียบ", "ฮาร์ดดิสก์เสีย", "พาวเวอร์ซัพพลายเสีย", "วินโดวส์พัง")
+diag_wrong = "เครื่องเปิดเข้าวินโดวส์ได้ปกติ แปลว่าดิสก์ยังทำงาน ลองดูสายหน้าเคส"
+diag_correct = "ถูก ไฟดวงนั้นแค่ไม่ได้ต่อสาย ดิสก์ไม่ได้เสีย"
+optional_phases = PackedStringArray("DUAL_CHANNEL")
+decoy = "ถ้าเปลี่ยนดิสก์เพราะไฟไม่กระพริบ เสียเงินเปล่า"
+teach = "ไฟหน้าเคสเป็นแค่ตัวบอกสถานะ ต้องเช็กสายก่อนสรุปว่าอุปกรณ์เสีย"
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

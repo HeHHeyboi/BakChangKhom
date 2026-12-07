@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bios_b8_usb"
+part = &"part_bios"
+title = "B-8 บูตจาก USB ไม่ได้"
+symptom = "ทำแฟลชไดรฟ์ลงวินโดวส์มาเอง เสียบแล้วเครื่องไม่ยอมบูต"
+job_title = "ตั้งลำดับบูต"
+cause = "รายการบูตยังเอาดิสก์ขึ้นก่อนและไม่มี USB อยู่ด้านบน เครื่องเลยข้ามแฟลชไดรฟ์ไป"
+lines = Dictionary[String, String]({"INSPECT_BOOT": "ใน Boot Priority ดิสก์อยู่บนสุด USB อยู่ล่างสุด|แฟลชไดรฟ์ยังขึ้นในรายการ แปลว่าใช้ได้", "INSPECT_STORAGE": "ดิสก์ปกติ"})
+diag_choices = PackedStringArray("ลำดับบูตเอาดิสก์ขึ้นก่อน USB", "แฟลชไดรฟ์เสีย", "ช่อง USB เสีย", "ต้องเปลี่ยนเมนบอร์ด")
+diag_wrong = "แฟลชไดรฟ์ยังขึ้นในรายการนะ ลองดูว่ามันอยู่ลำดับที่เท่าไร"
+diag_correct = "ถูก เลื่อน USB ขึ้นก่อนตอนจะลงระบบ ลงเสร็จแล้วเลื่อนดิสก์กลับขึ้นบน"
+decoy = "ถ้าซื้อแฟลชไดรฟ์ใหม่ ก็ยังบูตไม่ได้อยู่ดี"
+teach = "จะลงระบบจาก USB ต้องเลื่อน USB ขึ้นก่อน แล้วอย่าลืมเลื่อนดิสก์กลับ"
+min_month = 8
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 8) — รอทีมตรวจความถูกต้อง

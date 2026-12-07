@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BenchTask" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/bench_task.gd" id="1_task"]
+
+[resource]
+script = ExtResource("1_task")
+goal = 1
+title = "ถอดการ์ดจอไปส่งซ่อม จอดำ"
+pc_name = "คอมพิวเตอร์ที่ทำการผู้ใหญ่บ้าน"
+request = "ส่งการ์ดจอไปเคลม เปิดเครื่องได้แต่ไม่รู้จะเสียบสายจอตรงไหน"
+start_plugs = {
+"keyboard": "usb1",
+"mouse": "usb3",
+"monitor": "",
+"power": "power"
+}
+broken_port = ""
+has_gpu = false
+traps = Array[StringName]([&"force_plug", &"pull_power"])
+ask_options = PackedStringArray("การ์ดจอถอดออกไปแล้วใช่ไหมครับ", "จอยี่ห้ออะไรครับ", "ใช้เครื่องทำอะไรบ้างครับ")
+ask_best = 0
+ask_answer = "ใช่ ถอดส่งร้านไปเคลมตั้งแต่เมื่อวาน ช่องเดิมเลยกลายเป็นแผ่นเหล็กปิดไว้"
+ask_note = "ไม่มีการ์ดจอแล้ว"
+explain_options = PackedStringArray("ตอนนี้ไม่มีการ์ดจอ ใช้ช่อง HDMI บนเมนบอร์ดไปก่อน ภาพมาจาก CPU ใช้งานเอกสารได้ปกติ พอการ์ดกลับมาค่อยย้ายสายไปที่การ์ด", "ต้องซื้อจอใหม่ครับ", "ต้องรอการ์ดจอกลับมาก่อนถึงจะใช้เครื่องได้")
+explain_best = 0
+pib_intro = PackedStringArray("ไม่มีการ์ดจอแล้ว ภาพจะออกที่ช่อง HDMI บนแผ่นด้านบนของเมนบอร์ด", "สังเกตป้ายใต้ช่องนะ HDMI เป็นทรงคางหมู ส่วน LAN เป็นช่องสี่เหลี่ยมมีบ่าล็อก")
+pib_lesson = PackedStringArray("มีการ์ดจอ ใช้ช่องที่การ์ด ไม่มีการ์ดจอ ใช้ช่องบนเมนบอร์ด", "ช่องหน้าตาคล้ายกัน ดูรูปทรงกับป้ายก่อนเสียบ")

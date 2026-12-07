@@ -66,21 +66,36 @@ static func _w(s: RepairScenario) -> float:
 	return s.weight * (part_weight_mult if s.needs_part != &"" else 1.0) * float(bias.get(s.id, 1.0))
 
 
+## [0.9.6] อาการชุดกลางปี (min_month > 1) ที่ยังไม่เคยเจอ → โอกาส ×2 ให้ผู้เล่นได้เจอของใหม่เร็ว
+static func _new_mult(s: RepairScenario) -> float:
+	if s.min_month <= 1:
+		return 1.0
+	var gs = Engine.get_main_loop().root.get_node_or_null(^"GameState") if Engine.get_main_loop() else null
+	if gs == null:
+		return 1.0
+	for r in gs.scenario_log:
+		if StringName(String(r.get("id", ""))) == s.id:
+			return 1.0
+	return 2.0
+
+
 ## สุ่ม { scenario, trait, condition } · recent = id ที่เพิ่งเจอของ Part นี้ (เก่า → ใหม่) · rank = ยศผู้เล่น
 static func roll(part: StringName, rng: RandomNumberGenerator, recent: Array = [], rank := 4, month := 1) -> Dictionary:
-	var pool := all_of(part).filter(func(s: RepairScenario) -> bool: return s.min_rank <= rank)
+	var pool := all_of(part).filter(func(s: RepairScenario) -> bool: return s.min_rank <= rank and s.min_month <= month)
 	if pool.is_empty():
 		return { }
-	var fresh := pool.filter(func(s: RepairScenario) -> bool: return not recent.slice(-RECENT).has(s.id))
+	# [0.9.6] กันซ้ำนานขึ้นเมื่อคลังใหญ่ขึ้น (5 แบบ = 2 ครั้งล่าสุด · 8 แบบ = 4)
+	var keep := clampi(pool.size() / 2, RECENT, 4)
+	var fresh := pool.filter(func(s: RepairScenario) -> bool: return not recent.slice(-keep).has(s.id))
 	if fresh.is_empty():
 		fresh = pool
 	var total := 0.0
 	for s in fresh:
-		total += _w(s)
+		total += _w(s) * _new_mult(s)
 	var r := rng.randf() * total
 	var pick: RepairScenario = fresh[0]
 	for s in fresh:
-		r -= _w(s)
+		r -= _w(s) * _new_mult(s)
 		if r <= 0.0:
 			pick = s
 			break

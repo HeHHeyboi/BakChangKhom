@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CustomerCase" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/customer_case.gd" id="1_case"]
+[ext_resource type="Resource" path="res://Resources/Bench/bench_monitor_nogpu.tres" id="2_task"]
+
+[resource]
+script = ExtResource("1_case")
+id = &"lv2_headman_nogpu"
+customer = "ผู้ใหญ่บ้าน"
+reason = "ส่งการ์ดจอไปเคลม แล้วเครื่องที่ทำการไม่มีภาพ"
+device = "คอมพิวเตอร์ที่ทำการผู้ใหญ่บ้าน"
+symptom = "เปิดเครื่องได้ แต่ไม่รู้จะเสียบสายจอตรงไหน"
+level = 2
+est_slots = 2
+due_shifts = 2
+part_id = "part_bench"
+job_title = "จอดำ (ไม่มีการ์ดจอ)"
+bench_task = ExtResource("2_task")
+arrive_dialog = "res://Assets/Dialog/Customer/lv2_headman_nogpu.txt"
+thanks_text = "ขึ้นภาพแล้ว! พิมพ์ประกาศหมู่บ้านได้ทันพรุ่งนี้"
+complain_text = "ยังมืดอยู่เลยขม…"
+months = PackedInt32Array(5, 6, 7, 8, 9, 10, 11, 12)
+# [Claude 7 ธ.ค. 2569 · 0.9.6] งานหลังเครื่องชุดกลางปี

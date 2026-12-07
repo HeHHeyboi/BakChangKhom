@@ -1,9 +1,15 @@
 [gd_scene format=3 uid="uid://dglblhypmpmth"]
 
 [ext_resource type="Script" uid="uid://kt7fp2rokrmr" path="res://Scripts/EventManager/time_system.gd" id="1_nyd0s"]
+[ext_resource type="Theme" path="res://Assets/UI/card_theme.tres" id="card_theme_096"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nyd0s"]
-bg_color = Color(0.22845358, 0.22845358, 0.22845358, 1)
+bg_color = Color(0.94, 0.84, 0.66, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.6, 0.42, 0.2, 1)
 corner_radius_top_left = 20
 corner_radius_top_right = 20
 corner_radius_bottom_right = 20
@@ -14,14 +20,19 @@ content_margin_left = 10.0
 content_margin_right = 10.0
 content_margin_top = 1.0
 content_margin_bottom = 1.0
-bg_color = Color(0.22845358, 0.22845358, 0.22845358, 0.92)
+bg_color = Color(0.94, 0.84, 0.66, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6, 0.42, 0.2, 1)
 corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
 [sub_resource type="StyleBoxFlat" id="SB_bar_bg"]
-bg_color = Color(0.12, 0.12, 0.12, 1)
+bg_color = Color(0.78, 0.66, 0.48, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -58,6 +69,7 @@ layer = 100
 script = ExtResource("1_nyd0s")
 
 [node name="PanelContainer" type="PanelContainer" parent="." unique_id=549087680]
+theme = ExtResource("card_theme_096")
 offset_right = 340.0
 offset_bottom = 58.0
 size_flags_horizontal = 3
@@ -73,6 +85,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 2.0
 layout_direction = 2
+theme_override_colors/font_color = Color(0.35, 0.2, 0.08, 1)
 theme_override_font_sizes/font_size = 21
 autowrap_mode = 0
 horizontal_alignment = 1
@@ -82,12 +95,14 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.1
+color = Color(0.6, 0.42, 0.2, 1)
 
 [node name="Date" type="Label" parent="PanelContainer/HBoxContainer" unique_id=1253106072]
 clip_contents = false
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 3.0
+theme_override_colors/font_color = Color(0.35, 0.2, 0.08, 1)
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -96,12 +111,13 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.6
-theme_override_colors/font_color = Color(1, 0.9309246, 0.62782896, 1)
+theme_override_colors/font_color = Color(0.72, 0.38, 0.06, 1)
 theme_override_font_sizes/font_size = 19
 text = "Money"
 horizontal_alignment = 1
 
 [node name="RankPanel" type="PanelContainer" parent="."]
+theme = ExtResource("card_theme_096")
 offset_top = 61.0
 offset_right = 340.0
 offset_bottom = 85.0
@@ -115,7 +131,7 @@ theme_override_constants/separation = 10
 
 [node name="Rank" type="Label" parent="RankPanel/Box"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.55, 1)
+theme_override_colors/font_color = Color(0.6, 0.33, 0.1, 1)
 theme_override_font_sizes/font_size = 13
 text = "ช่างมือใหม่"
 
@@ -133,8 +149,8 @@ show_percentage = false
 
 [node name="Xp" type="Label" parent="RankPanel/Box"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.85)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.32, 0.22, 0.14, 1)
+theme_override_font_sizes/font_size = 13
 text = "0/500 XP"
 
 [node name="RankUp" type="PanelContainer" parent="."]
