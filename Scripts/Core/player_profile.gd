@@ -233,8 +233,6 @@ func register_body() -> Dictionary:
 		"generated": generated,
 		"dev": dev_name() != "", # [0.9.6] แอดมินกรองข้อมูล dev ออกได้
 		"guest": guest,
-		"platform": platform(),
-		"version": Playlog.game_version(),
 		"consent": consent,
 	}
 

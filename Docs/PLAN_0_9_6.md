@@ -35,7 +35,7 @@
 - 2 ส่วน: **log** (`POST /log/{player_id}` · ประวัติ event → ตอบ "ถึงด่านไหน เลิกตรงไหน") + **save** (`/save/{player_id}` · เซฟล่าสุด)
 - event ใช้แถวเดียวกับ `Playlog` ที่มีอยู่ (`file` + คอลัมน์) · เพิ่ม `day_end` · `quest_done`
 - เกมเก็บคิวใน `user://outbox.json` ส่งเป็นชุด · เซิร์ฟเวอร์ล่มเกมยังเล่นได้ · ไม่ยินยอม = ไม่ส่ง
-- สาขา `backend` ตอนนี้: โครงพร้อม แต่ยังไม่เขียนลง Mongo · ไม่มี `/log` · ไม่มี CORS (เว็บ itch ยิงไม่ได้) · ยังรันแค่ localhost → ต้องขึ้นโฮสต์ HTTPS + Atlas
+- สาขา `backend` ตอนนี้ (5 ธ.ค.): `/health` + `/save/{id}` เขียน-อ่าน Mongo ได้แล้ว · ยังไม่มี `/log` · ไม่มี CORS (เว็บ itch ยิงไม่ได้) · ไม่มี token · `id` ต้องเป็น UUID (ขัดกับ Guest `G-xxxxxx`) · ยังรันแค่ localhost → ต้องขึ้นโฮสต์ HTTPS + Atlas
 - อาจารย์ดูผ่าน Atlas Data Explorer หรือ export เป็น CSV ให้ `merge_playlog.py` ใช้ต่อ
 
 ## 4. ธีมเดียวทั้งเกม

@@ -62,8 +62,8 @@ func push(file: String, cols: Array, values: Array) -> void:
 	var ts = get_node_or_null(^"/root/EventManager")
 	var t: TimeSystem = ts.time_system if ts else null
 	queue.append({
-		"file": file.get_basename(), "ts": Time.get_datetime_string_from_system(),
-		"ch": t.chapter() if t else 0, "day": t.shift_in_week() if t else 0, "data": data,
+		"file": file.get_basename(), "timestamp": Time.get_datetime_string_from_system() + _zone_suffix(),
+		"chapter": t.chapter() if t else 0, "day": t.shift_in_week() if t else 0, "data": data,
 	})
 	while queue.size() > MAX_QUEUE:
 		queue.pop_front()
@@ -74,8 +74,13 @@ func push_save(d: Dictionary) -> void:
 	if _quiet() or not enabled():
 		return
 	pending_save = d.duplicate(true)
+	pending_save["saved_at"] = String(d.get("saved_at", Time.get_datetime_string_from_system())) + _zone_suffix()
+
+
+## โซนเวลาของเครื่องนี้ เช่น "+07:00" · ต่อท้ายเวลาที่ไม่มีโซน (timestamp ของ event · saved_at) ให้ backend อ่านเป็น RFC 3339 ได้
+func _zone_suffix() -> String:
 	var bias := int(Time.get_time_zone_from_system().get("bias", 0))
-	pending_save["saved_at"] = String(d.get("saved_at", Time.get_datetime_string_from_system())) + ("%s%02d:%02d" % ["+" if bias >= 0 else "-", absi(bias) / 60, absi(bias) % 60])
+	return "%s%02d:%02d" % ["+" if bias >= 0 else "-", absi(bias) / 60, absi(bias) % 60]
 
 
 func _process(delta: float) -> void:
