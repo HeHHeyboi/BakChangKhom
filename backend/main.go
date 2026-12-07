@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"bak-chang-khom-backend/admin"
 	"bak-chang-khom-backend/crud"
 	"bak-chang-khom-backend/database"
 	"bak-chang-khom-backend/handler"
@@ -64,6 +65,8 @@ func main() {
 	player_crud.Register(router)
 	event_crud := crud.NewEventCRUD(events_coll, players_coll, context.TODO())
 	event_crud.Register(router)
+	// [0.9.6] หน้าสรุปผลสำหรับแอดมิน /admin (env ADMIN_KEY · ว่าง = ปิด API) · Docs/ADMIN_0_9_6.md
+	admin.Register(router, database, GetEnvVar("ADMIN_KEY"))
 
 	// Start Server
 	StartServer(router)

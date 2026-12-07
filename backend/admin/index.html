@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บักช่างขม · สรุปผลสำหรับแอดมิน</title>
+<style>
+  :root {
+    --bg: #F6EBD6; --surface: #FFF8EB; --card: #FFFFFF; --ink: #3F2A19; --muted: #806650;
+    --line: #E3D2B4; --border: #9A6B33; --brand: #C8691C; --brand-dark: #8A4A12;
+    --s-play: #3D7DC4; --s-stop: #C8691C; --good: #2E7D32; --bad: #B3261E;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { background: var(--brand); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 4px solid var(--brand-dark); }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  header .meta { font-size: 13px; opacity: .9; }
+  button, .btn { font: inherit; border: 2px solid var(--border); background: #FFF1D6; color: var(--ink); border-radius: 10px; padding: 6px 14px; cursor: pointer; }
+  button:hover { background: #FFDA8C; }
+  button.primary { background: var(--brand); color: #fff; border-color: var(--brand-dark); }
+  header button { border-color: #fff8; background: #fff2; color: #fff; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
+  .panel { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .panel h2 { font-size: 17px; margin: 0 0 12px; color: var(--brand-dark); }
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
+  .tile { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .tile .k { font-size: 13px; color: var(--muted); }
+  .tile .v { font-size: 28px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+  .tile .s { font-size: 12px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  #chart { position: relative; }
+  #chart svg { width: 100%; height: 300px; display: block; }
+  #chart .tip { position: absolute; pointer-events: none; background: #3F2A19; color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; display: none; }
+  .kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .kv:last-child { border-bottom: 0; }
+  .kv b { font-weight: 600; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .toolbar input { font: inherit; padding: 6px 10px; border: 2px solid var(--line); border-radius: 10px; min-width: 220px; background: #fff; }
+  .seg button { border-radius: 0; margin-left: -2px; }
+  .seg button:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 10px 10px 0; }
+  .seg button.on { background: var(--brand); color: #fff; border-color: var(--brand-dark); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: #F3E2C2; cursor: pointer; user-select: none; font-weight: 600; position: sticky; top: 0; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #FFF4DE; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid; }
+  .tag.play { color: var(--s-play); border-color: var(--s-play); }
+  .tag.stop { color: var(--s-stop); border-color: var(--s-stop); }
+  .tag.done { color: var(--good); border-color: var(--good); }
+  .tag.guest { color: var(--muted); border-color: var(--line); }
+  .empty { color: var(--muted); padding: 24px; text-align: center; }
+  #login { max-width: 420px; margin: 80px auto; text-align: center; }
+  #login input { font: inherit; width: 100%; padding: 10px; border: 2px solid var(--border); border-radius: 10px; margin: 12px 0; text-align: center; }
+  #err { color: var(--bad); min-height: 20px; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface); border-left: 4px solid var(--border); box-shadow: -8px 0 24px #0003; padding: 20px; overflow: auto; transform: translateX(105%); transition: transform .2s; }
+  #drawer.open { transform: none; }
+  #drawer h2 { margin-top: 0; }
+  #drawer pre { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; white-space: pre-wrap; max-height: 120px; overflow: auto; }
+  @media (max-width: 900px) { .tiles { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>บักช่างขม · หน้าสรุปผลสำหรับแอดมิน</h1>
+  <span class="meta" id="stamp"></span>
+  <button id="refresh" hidden>รีเฟรช</button>
+  <button id="logout" hidden>ออกจากระบบ</button>
+</header>
+
+<main>
+  <section id="login" class="panel">
+    <h2>เข้าสู่หน้าแอดมิน</h2>
+    <div>ใส่รหัสแอดมิน (ค่า ADMIN_KEY ที่ตั้งบนเซิร์ฟเวอร์)</div>
+    <input id="key" type="password" autocomplete="current-password" placeholder="รหัสแอดมิน">
+    <div id="err"></div>
+    <button class="primary" id="go">เข้าดูข้อมูล</button>
+  </section>
+
+  <section id="app" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>ผู้เล่นที่ยังไม่จบเกม อยู่บทไหน (บท = เดือนในเกม)</h2>
+        <div class="legend"><span><i style="background:var(--s-play)"></i>ยังเล่นอยู่</span><span><i style="background:var(--s-stop)"></i>หยุดเล่นเกิน 7 วัน (ยังไม่จบ)</span></div>
+        <div id="chart"><div class="tip"></div></div>
+      </div>
+      <div class="panel">
+        <h2>ฉากจบ · แพลตฟอร์ม · ข้อมูลที่ส่งมา</h2>
+        <div id="side"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>ผู้เล่นทั้งหมด</h2>
+      <div class="toolbar">
+        <input id="q" placeholder="ค้นหารหัสผู้เล่น…">
+        <div class="seg" id="filter">
+          <button data-f="all" class="on">ทั้งหมด</button><button data-f="play">กำลังเล่น</button><button data-f="stop">หยุดเล่น</button><button data-f="done">จบเกม</button>
+        </div>
+        <span style="flex:1"></span>
+        <button id="csv">ดาวน์โหลด CSV</button>
+      </div>
+      <div style="max-height:520px;overflow:auto;border-radius:10px">
+        <table>
+          <thead><tr>
+            <th data-k="user_id">รหัสผู้เล่น</th><th data-k="status">สถานะ</th><th data-k="chapter" class="num">บท · วัน</th>
+            <th data-k="play_time" class="num">เวลาเล่น</th><th data-k="money" class="num">เงิน</th><th data-k="reputation" class="num">ชื่อเสียง</th>
+            <th data-k="rank_level" class="num">ยศ</th><th data-k="events" class="num">event</th><th data-k="platform">เครื่อง</th><th data-k="last_seen">ล่าสุด</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer">
+  <button id="closeDrawer" style="float:right">ปิด</button>
+  <div id="detail"></div>
+</aside>
+
+<script>
+const RANKS = ["ช่างมือใหม่", "ช่างฝึกหัด", "ช่างประจำหมู่บ้าน", "ช่างเชี่ยวชาญ", "ช่างมือโปร"];
+const ENDINGS = { stay: "อยู่ดูแลร้าน", coworking: "ร้าน + งานออนไลน์", city: "กลับไปทำงานในเมือง", failure: "ร้านปิด" };
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const $ = (s) => document.querySelector(s);
+let key = sessionStorage.getItem("bck_admin_key") || "";
+let data = null, filter = "all", sortK = "last_seen", sortDir = -1;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf = (n) => Number(n || 0).toLocaleString("th-TH");
+const dur = (s) => { s = Number(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} ชม. ${m} น.` : `${m} น.`; };
+const when = (t) => { if (!t || t.startsWith("0001")) return "-"; const d = new Date(t); return d.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+const status = (p) => p.ending ? "done" : (p.idle ? "stop" : "play");
+const STATUS_TEXT = { play: "กำลังเล่น", stop: "หยุดเล่น", done: "จบเกม" };
+
+async function api(path) {
+  const r = await fetch(path, { headers: { "X-Admin-Key": key } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+  return body;
+}
+
+async function load() {
+  $("#err").textContent = "";
+  try {
+    data = await api("api/summary");
+    sessionStorage.setItem("bck_admin_key", key);
+    $("#login").hidden = true; $("#app").hidden = false; $("#refresh").hidden = false; $("#logout").hidden = false;
+    render();
+  } catch (e) {
+    $("#login").hidden = false; $("#app").hidden = true;
+    $("#err").textContent = e.message;
+  }
+}
+
+function render() {
+  const t = data.totals || {};
+  const players = data.players || [];
+  $("#stamp").textContent = "ข้อมูล ณ " + when(data.generated_at);
+  const avg = t.with_save ? (t.play_time || 0) / t.with_save : 0;
+  const q = data.quiz || {};
+  const tiles = [
+    ["ผู้เล่นทั้งหมด", nf(t.players), `ผู้เยี่ยมชม ${nf(t.guests)} คน`],
+    ["เล่นใน 7 วันล่าสุด", nf(t.active_7d), "มีความเคลื่อนไหว"],
+    ["จบเกมแล้ว", nf(t.finished), t.players ? `${Math.round(100 * (t.finished || 0) / t.players)}% ของทั้งหมด` : ""],
+    ["หยุดกลางทาง", nf(t.stopped), "ไม่เข้าเกินเจ็ดวัน"],
+    ["เวลาเล่นเฉลี่ย", dur(avg), `รวม ${dur(t.play_time)}`],
+    ["คำถามความรู้", q.total ? `${Math.round(100 * q.right / q.total)}%` : "-", q.total ? `ถูก ${nf(q.right)} จาก ${nf(q.total)} ข้อ` : "ยังไม่มีข้อมูล"],
+  ];
+  $("#tiles").innerHTML = tiles.map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  drawChart();
+  const list = (obj, names) => Object.keys(obj || {}).length ? Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="kv"><span>${esc(names?.[k] || k)}</span><b>${nf(v)}</b></div>`).join("") : `<div class="kv"><span>ยังไม่มี</span><b>-</b></div>`;
+  $("#side").innerHTML = `<h2 style="font-size:14px;margin:0 0 4px">ฉากจบ</h2>${list(data.endings, ENDINGS)}
+    <h2 style="font-size:14px;margin:14px 0 4px">แพลตฟอร์ม</h2>${list(data.platforms)}
+    <h2 style="font-size:14px;margin:14px 0 4px">event ที่ส่งมา (ตามไฟล์)</h2>${list(data.event_files)}`;
+  renderRows();
+}
+
+function drawChart() {
+  const box = $("#chart"), tip = box.querySelector(".tip");
+  box.querySelector("svg")?.remove();
+  const ch = data.chapters || [], st = data.stopped_at || [];
+  const W = 720, H = 300, L = 34, B = 26, T = 18, bw = (W - L) / 12;
+  let max = 1; for (let m = 1; m <= 12; m++) max = Math.max(max, ch[m] || 0);
+  const step = Math.max(1, Math.ceil(max / 4));
+  const top = step * Math.ceil(max / step);
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="จำนวนผู้เล่นในแต่ละบท">`;
+  for (let v = 0; v <= top; v += step) s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#E3D2B4" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#806650">${v}</text>`;
+  for (let m = 1; m <= 12; m++) {
+    const all = ch[m] || 0, stop = st[m] || 0, play = all - stop;
+    const x = L + (m - 1) * bw + bw * 0.2, w = bw * 0.6;
+    // ยังเล่น (ล่าง) + หยุด (บน) · เว้น 2px ระหว่างส่วน · มุมโค้งเฉพาะปลายบน
+    if (play > 0) s += `<rect x="${x}" y="${y(play)}" width="${w}" height="${y(0) - y(play)}" fill="#3D7DC4" rx="${stop > 0 ? 0 : 4}"/>`;
+    if (stop > 0) s += `<rect x="${x}" y="${y(all)}" width="${w}" height="${Math.max(0, y(play) - y(all) - 2)}" fill="#C8691C" rx="4"/>`;
+    if (all > 0) s += `<text x="${x + w / 2}" y="${y(all) - 5}" font-size="12" text-anchor="middle" fill="#3F2A19">${all}</text>`;
+    s += `<text x="${x + w / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="#806650">${MONTHS[m - 1]}</text>`;
+    s += `<rect class="hit" data-m="${m}" x="${L + (m - 1) * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent"/>`;
+  }
+  s += `<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#9A6B33" stroke-width="1.5"/></svg>`;
+  box.insertAdjacentHTML("afterbegin", s);
+  box.querySelectorAll(".hit").forEach((r) => {
+    r.addEventListener("mousemove", (e) => {
+      const m = +r.dataset.m, all = ch[m] || 0, stop = st[m] || 0;
+      tip.innerHTML = `<b>บทที่ ${m} (${MONTHS[m - 1]})</b><br>ยังเล่นอยู่ ${all - stop} · หยุดเล่น ${stop}`;
+      const bb = box.getBoundingClientRect();
+      tip.style.display = "block";
+      tip.style.left = Math.min(e.clientX - bb.left + 12, bb.width - tip.offsetWidth - 4) + "px";
+      tip.style.top = (e.clientY - bb.top - 40) + "px";
+    });
+    r.addEventListener("mouseleave", () => (tip.style.display = "none"));
+  });
+}
+
+function rowsNow() {
+  const q = $("#q").value.trim().toLowerCase();
+  let list = (data.players || []).filter((p) => (filter === "all" || status(p) === filter) && (!q || (p.user_id || "").toLowerCase().includes(q) || p.player_id.toLowerCase().includes(q)));
+  const val = (p) => sortK === "status" ? status(p) : sortK === "chapter" ? p.chapter * 10 + p.day : p[sortK];
+  list.sort((a, b) => { const A = val(a), B = val(b); return (A > B ? 1 : A < B ? -1 : 0) * sortDir; });
+  return list;
+}
+
+function renderRows() {
+  const list = rowsNow();
+  $("#rows").innerHTML = list.length ? list.map((p) => {
+    const st = status(p);
+    return `<tr data-id="${esc(p.player_id)}">
+      <td><b>${esc(p.user_id || p.player_id.slice(0, 8) + "…")}</b>${p.guest ? ' <span class="tag guest">ผู้เยี่ยมชม</span>' : ""}</td>
+      <td><span class="tag ${st}">${st === "done" ? "จบ: " + esc(ENDINGS[p.ending] || p.ending) : STATUS_TEXT[st]}</span></td>
+      <td class="num">${p.has_save ? `บท ${p.chapter} · ${p.day}` : "-"}</td>
+      <td class="num">${p.has_save ? dur(p.play_time) : "-"}</td>
+      <td class="num">${p.has_save ? "฿" + nf(p.money) : "-"}</td>
+      <td class="num">${p.has_save ? nf(p.reputation) : "-"}</td>
+      <td class="num">${p.has_save ? esc(RANKS[p.rank_level] || p.rank_level) : "-"}</td>
+      <td class="num">${nf(p.events)}</td>
+      <td>${esc(p.platform || "-")}</td>
+      <td>${when(p.last_seen)}</td></tr>`;
+  }).join("") : `<tr><td colspan="10" class="empty">ไม่มีผู้เล่นตามเงื่อนไขนี้</td></tr>`;
+  document.querySelectorAll("th").forEach((th) => th.textContent = th.textContent.replace(/ [▲▼]$/, "") + (th.dataset.k === sortK ? (sortDir > 0 ? " ▲" : " ▼") : ""));
+}
+
+async function openPlayer(id) {
+  $("#drawer").classList.add("open");
+  $("#detail").innerHTML = `<p class="empty">กำลังโหลด…</p>`;
+  try {
+    const d = await api("api/player/" + encodeURIComponent(id));
+    const p = (data.players || []).find((x) => x.player_id === d.player_id) || {};
+    const g = d.save?.game || {};
+    const learn = g.learn_log || [];
+    const right = learn.filter((r) => r.correct === true || r.correct === "true").length;
+    const clears = g.part_clears || {};
+    const ev = d.events || [];
+    $("#detail").innerHTML = `<h2>${esc(p.user_id || d.player_id)}</h2>
+      <div class="kv"><span>player_id</span><b style="font-size:12px">${esc(d.player_id)}</b></div>
+      <div class="kv"><span>เข้าครั้งแรก · ล่าสุด</span><b>${when(p.first_seen)} · ${when(p.last_seen)}</b></div>
+      <div class="kv"><span>อยู่ที่</span><b>${p.has_save ? `บทที่ ${p.chapter} · วันเปิดร้านที่ ${p.day}` : "-"}</b></div>
+      <div class="kv"><span>งานซ่อมที่ทำ</span><b>${nf((g.satisfaction || []).length)} งาน</b></div>
+      <div class="kv"><span>ซ่อมผ่านแต่ละส่วน</span><b>${Object.entries(clears).map(([k, v]) => `${esc(k.replace("part_", ""))} ${v}`).join(" · ") || "-"}</b></div>
+      <div class="kv"><span>คำถามความรู้ (สอบช่าง)</span><b>${learn.length ? `${right}/${learn.length} ข้อ` : "-"}</b></div>
+      <div class="kv"><span>เป้าเดือน</span><b>${(g.month_results || []).map((m) => m.reached ? "✓" : "✗").join(" ") || "-"}</b></div>
+      <h2 style="font-size:15px;margin-top:18px">event ล่าสุด (${ev.length})</h2>
+      ${ev.length ? `<table><thead><tr><th>เวลา</th><th>ไฟล์</th><th>บท/วัน</th><th>ข้อมูล</th></tr></thead><tbody>${ev.slice(0, 200).map((e) => `<tr><td>${esc(when(e.timestamp))}</td><td>${esc(e.file)}</td><td>${esc(e.chapter ?? "")}/${esc(e.day ?? "")}</td><td><pre>${esc(JSON.stringify(e.data))}</pre></td></tr>`).join("")}</tbody></table>` : `<p class="empty">ยังไม่มี event (เกมยังไม่ได้ส่ง /log)</p>`}`;
+  } catch (e) {
+    $("#detail").innerHTML = `<p class="empty">โหลดไม่ได้: ${esc(e.message)}</p>`;
+  }
+}
+
+function downloadCSV() {
+  const cols = ["user_id", "player_id", "guest", "platform", "version", "status", "chapter", "day", "play_time", "money", "reputation", "rank_level", "ending", "events", "first_seen", "last_seen"];
+  const lines = [cols.join(",")].concat(rowsNow().map((p) => cols.map((c) => {
+    const v = c === "status" ? status(p) : p[c];
+    return `"${String(v ?? "").replace(/"/g, '""')}"`;
+  }).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `bakchangkhom_players_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
+
+$("#go").onclick = () => { key = $("#key").value.trim(); load(); };
+$("#key").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
+$("#refresh").onclick = load;
+$("#logout").onclick = () => { sessionStorage.removeItem("bck_admin_key"); key = ""; location.reload(); };
+$("#q").oninput = renderRows;
+$("#csv").onclick = downloadCSV;
+$("#closeDrawer").onclick = () => $("#drawer").classList.remove("open");
+$("#filter").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; document.querySelectorAll("#filter button").forEach((x) => x.classList.toggle("on", x === b)); renderRows(); };
+document.querySelectorAll("th").forEach((th) => th.onclick = () => { sortDir = sortK === th.dataset.k ? -sortDir : -1; sortK = th.dataset.k; renderRows(); });
+$("#rows").onclick = (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) openPlayer(tr.dataset.id); };
+if (location.pathname.endsWith("/admin")) history.replaceState(null, "", location.pathname + "/"); // ให้ลิงก์ api/... ชี้ /admin/api/...
+if (key) load();
+</script>
+</body>
+</html>
