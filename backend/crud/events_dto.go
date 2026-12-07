@@ -10,7 +10,7 @@ type Event struct {
 	Version    string    `bson:"version"`  // เวอร์ชันเกม เช่น "0.9.6-beta1" (จาก body ของ /log)
 	Platform   string    `bson:"platform"` // web · windows · linux · mac (จาก body ของ /log)
 	File       string    `bson:"file"`
-	Timestamp  string    `bson:"timestamp"`
+	Timestamp  time.Time `bson:"timestamp"` // เวลาที่เกิด event (parse จาก RFC 3339 → BSON date)
 	Data       any       `bson:"data"`
 	ReceivedAt time.Time `bson:"received_at"`
 	Chapter    int       `bson:"chapter"`

@@ -104,6 +104,17 @@ func (e EventCRUD) log(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// NOTE: timestamp ต้องเป็น RFC 3339 มี timezone (เช่น 2026-12-03T20:15:00+07:00) → parse เป็น time.Time เก็บเป็น BSON date
+	timestamps := make([]time.Time, len(body.Events))
+	for i, event_data := range body.Events {
+		timestamps[i], err = time.Parse(time.RFC3339, event_data.Timestamp)
+		if err != nil {
+			msg := fmt.Sprintf("Event CRUD: events[%d].timestamp must be RFC 3339 with timezone (e.g. 2026-12-03T20:15:00+07:00), got %q", i, event_data.Timestamp)
+			writeErrorResponse(w, http.StatusBadRequest, msg)
+			return
+		}
+	}
+
 	// NOTE: หา player และอัปเดต last_seen ในคำสั่งเดียว (ไม่พบ = ErrNoDocuments · ไม่ upsert)
 	filter := bson.D{{Key: "player_id", Value: id}}
 	update := bson.D{{Key: "$set", Value: bson.D{{Key: "last_seen", Value: time.Now()}}}}
@@ -121,14 +132,14 @@ func (e EventCRUD) log(w http.ResponseWriter, req *http.Request) {
 	}
 
 	var events []Event
-	for _, event_data := range body.Events {
+	for i, event_data := range body.Events {
 		event := Event{
 			PlayerId:   id,
 			SessionId:  body.SessionId,
 			Version:    body.Version,
 			Platform:   body.Platform,
 			File:       event_data.File,
-			Timestamp:  event_data.Timestamp,
+			Timestamp:  timestamps[i],
 			Data:       event_data.Data,
 			ReceivedAt: time.Now(),
 			Chapter:    event_data.Chapter,
