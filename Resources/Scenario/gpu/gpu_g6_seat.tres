@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_g6_seat"
+part = &"part_gpu"
+title = "G-6 การ์ดจอเสียบไม่สุด"
+symptom = "ย้ายเครื่องมาแล้วจอไม่ขึ้นภาพ พัดลมเครื่องยังหมุน"
+job_title = "เสียบการ์ดจอให้สุด"
+cause = "การ์ดจอไม่ได้กดจนสลัก PCIe ล็อก ย้ายเครื่องแล้วการ์ดเผยอขึ้นจากสล็อต"
+lines = Dictionary[String, String]({"INSPECT_LED": "ไฟบนการ์ดติดบ้างดับบ้าง|ปลายการ์ดเผยอขึ้นจากสล็อต สลักไม่ได้ล็อก", "INSPECT_CABLE": "สายไฟการ์ดเสียบแน่นดีอยู่"})
+diag_choices = PackedStringArray("การ์ดจอเสียบไม่สุด สลักไม่ล็อก", "การ์ดจอเสีย", "จอเสีย", "แรมหลวม")
+diag_wrong = "สายไฟแน่นดีแล้ว ลองดูการ์ดในสล็อตอีกที"
+diag_correct = "ถูก การ์ดเผยอจากสล็อต กดให้สุดจนสลักล็อกแล้วขันน็อตยึดท้ายเคส"
+optional_phases = PackedStringArray("CLEAN")
+decoy = "ถ้าคิดว่าการ์ดเสียแล้วซื้อใหม่ เสียเงินเปล่า"
+teach = "เสียบการ์ดให้สุดจนได้ยินเสียงสลัก แล้วขันน็อตยึดกับเคสทุกครั้ง"
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

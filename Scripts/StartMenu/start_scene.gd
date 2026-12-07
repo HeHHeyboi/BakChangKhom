@@ -40,6 +40,12 @@ func _ready() -> void:
 	_idle_bob($Khom, 0.0)
 	_idle_bob($Grandma, 0.6)
 	($Menu/Continue_Button if $Menu/Continue_Button.visible and not $Menu/Continue_Button.disabled else $Menu/Start_Button).grab_focus.call_deferred()
+	_add_progress_button() # [0.9.6] ความก้าวหน้าของฉัน (ซ้ายของปุ่มคลิปบอร์ด)
+	# [0.9.6] หน้าเข้าเกม: ยังไม่เคยเข้า → ขึ้นทับเมนูทันที (ไม่ขึ้นในเทสต์ res://Test/) · ป้ายผู้เล่นมุมขวาบน + ปุ่มเปลี่ยน
+	_add_player_badge()
+	var cs := get_tree().current_scene
+	if not PlayerProfile.has_profile() and not (cs and cs.scene_file_path.begins_with("res://Test/")):
+		open_login.call_deferred()
 
 
 func dialog_end():
@@ -438,3 +444,101 @@ func _add_form_button() -> void:
 	box.add_child(close)
 	t.pressed.connect(func() -> void: overlay.visible = not overlay.visible)
 	add_child(t)
+
+
+## [0.9.6] ป้ายผู้เล่นมุมขวาบน ข้างปุ่มความก้าวหน้า (ชื่อ + ปุ่มเปลี่ยน) · ซ่อนเมื่อยังไม่มีผู้เล่น
+func _add_player_badge() -> void:
+	var badge := PanelContainer.new()
+	badge.name = "PlayerBadge"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 0.95, 0.82)
+	sb.border_color = Color(0.45, 0.28, 0.12)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(30)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 8
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	badge.add_theme_stylebox_override(&"panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 10)
+	badge.add_child(row)
+	var name_l := Label.new()
+	name_l.name = "PlayerName"
+	name_l.add_theme_font_size_override(&"font_size", 18)
+	name_l.add_theme_color_override(&"font_color", Color(0.35, 0.2, 0.08))
+	row.add_child(name_l)
+	var change := Button.new()
+	change.name = "ChangePlayer"
+	change.text = "เปลี่ยน"
+	change.focus_mode = Control.FOCUS_NONE
+	change.add_theme_font_size_override(&"font_size", 15)
+	for st in [&"normal", &"hover", &"pressed"]:
+		var rs := StyleBoxFlat.new()
+		rs.bg_color = Color(0.92, 0.82, 0.62) if st == &"normal" else Color(1, 0.86, 0.55)
+		rs.set_corner_radius_all(14)
+		rs.content_margin_left = 12
+		rs.content_margin_right = 12
+		rs.content_margin_top = 2
+		rs.content_margin_bottom = 2
+		change.add_theme_stylebox_override(st, rs)
+	for k in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		change.add_theme_color_override(k, Color(0.35, 0.2, 0.08))
+	change.pressed.connect(open_login.bind(true))
+	row.add_child(change)
+	add_child(badge)
+	var upd := func() -> void:
+		badge.visible = PlayerProfile.has_profile()
+		name_l.text = "👤 " + PlayerProfile.display_name()
+		badge.reset_size()
+		# แถวเดียวกับปุ่มกลมมุมขวาบน (ซ้ายของปุ่มคลิปบอร์ด) · มุมซ้ายบนชนโลโก้
+		badge.position = Vector2(1152 - 18 - 60 - 72 - 72 - 14 - badge.get_combined_minimum_size().x, 28)
+	upd.call()
+	PlayerProfile.changed.connect(upd)
+	tree_exiting.connect(func() -> void: PlayerProfile.changed.disconnect(upd))
+
+
+## [0.9.6] เปิดหน้าเข้าเกม · cancellable = เปิดจากปุ่มเปลี่ยน (มีปุ่มยกเลิก · Esc ปิดได้)
+func open_login(cancellable := false) -> LoginPanel:
+	var old := get_node_or_null("LoginPanel")
+	if old:
+		return old
+	var lp := LoginPanel.new(cancellable)
+	add_child(lp)
+	lp.done.connect(func() -> void:
+		($Menu/Continue_Button if $Menu/Continue_Button.visible and not $Menu/Continue_Button.disabled else $Menu/Start_Button).grab_focus.call_deferred())
+	return lp
+
+
+## [0.9.6] ปุ่มกลม "ความก้าวหน้าของฉัน" (ไอคอนปฏิทิน · ซ้ายของปุ่มคลิปบอร์ด) → ProgressPage (อ่านจากเซฟในเครื่อง)
+func _add_progress_button() -> void:
+	var t := Button.new()
+	t.name = "ProgressButton"
+	t.icon = load("res://Assets/UI/Icons/icon_calendar.png") as Texture2D
+	t.expand_icon = true
+	t.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.tooltip_text = "ความก้าวหน้าของฉัน"
+	t.custom_minimum_size = Vector2(60, 60)
+	t.size = Vector2(60, 60)
+	t.position = Vector2(1152 - 60 - 18 - 72 - 72, 18)
+	t.focus_mode = Control.FOCUS_NONE
+	for st in [&"normal", &"hover", &"pressed"]:
+		var rs := StyleBoxFlat.new()
+		rs.bg_color = Color(1, 0.95, 0.82) if st == &"normal" else Color(1, 0.86, 0.55)
+		rs.border_color = Color(0.45, 0.28, 0.12)
+		rs.set_border_width_all(3)
+		rs.set_corner_radius_all(30)
+		rs.set_content_margin_all(10)
+		t.add_theme_stylebox_override(st, rs)
+	t.pressed.connect(open_progress)
+	add_child(t)
+
+
+func open_progress() -> ProgressPage:
+	var old := get_node_or_null("ProgressPage")
+	if old:
+		old.queue_free()
+		return null
+	var pp := ProgressPage.new()
+	add_child(pp)
+	return pp

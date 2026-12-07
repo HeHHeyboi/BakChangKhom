@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mb_m8_wetdust"
+part = &"part_mainboard"
+title = "M-8 ฝุ่นชื้นหลังหน้าฝน"
+symptom = "หน้าฝนนี้เครื่องร้อนกว่าปกติ มีกลิ่นอับ ๆ ด้วย"
+job_title = "ล้างฝุ่นฮีตซิงก์"
+cause = "ฝุ่นจับความชื้นจนเป็นก้อนอุดครีบฮีตซิงก์ ลมผ่านไม่ได้"
+lines = Dictionary[String, String]({"INSPECT_FINS": "ครีบฮีตซิงก์มีฝุ่นจับเป็นก้อนแน่น|จับดูแล้วชื้น ๆ ด้วย ต้องเป่าและปัดให้หมด", "INSPECT_PASTE": "ซิลิโคนยังพอใช้ได้"})
+diag_choices = PackedStringArray("ฝุ่นชื้นอุดครีบฮีตซิงก์", "CPU เสีย", "เมนบอร์ดเสีย", "ติดไวรัส")
+diag_wrong = "กลิ่นอับกับความร้อน ลองดูครีบฮีตซิงก์ดี ๆ"
+diag_correct = "ถูก ฝุ่นชื้นจับเป็นก้อน ลมผ่านครีบไม่ได้ ความร้อนเลยค้าง"
+decoy = "ถ้าเป่าลมอย่างเดียว ฝุ่นชื้นจะไม่หลุด ต้องปัดด้วยแปรงก่อน"
+teach = "หน้าฝนควรวางเครื่องให้อากาศถ่ายเท ฝุ่นชื้นทำความสะอาดยากกว่าฝุ่นแห้ง"
+min_month = 8
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 8) — รอทีมตรวจความถูกต้อง

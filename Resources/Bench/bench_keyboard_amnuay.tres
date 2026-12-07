@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BenchTask" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/bench_task.gd" id="1_task"]
+
+[resource]
+script = ExtResource("1_task")
+goal = 0
+title = "คีย์บอร์ดพิมพ์ไม่ติด"
+pc_name = "คอมพิวเตอร์ของลุงอำนวย"
+request = "คีย์บอร์ดพิมพ์ไม่ขึ้น ซื้ออันใหม่มาลองก็เหมือนเดิม"
+start_plugs = {
+"keyboard": "usb2",
+"mouse": "usb3",
+"monitor": "hdmi_gpu",
+"power": "power"
+}
+broken_port = "usb2"
+has_gpu = true
+traps = Array[StringName]([&"force_plug", &"pull_power"])
+ask_options = PackedStringArray("ลองเสียบคีย์บอร์ดช่องอื่นหรือยังครับ", "ซื้อคีย์บอร์ดที่ไหนครับ", "พิมพ์ภาษาอะไรบ่อยครับ")
+ask_best = 0
+ask_answer = "ยังเลย เสียบช่องเดิมมาตลอด ช่องนั้นหลานเคยเสียบแฟลชไดรฟ์แรง ๆ"
+ask_note = "เสียบช่องเดิมตลอด (ช่องนั้นเคยโดนกระแทก)"
+explain_options = PackedStringArray("ช่อง USB ช่องนั้นเสีย คีย์บอร์ดไม่ได้เสีย ย้ายไปเสียบช่องอื่นแล้วใช้ได้ คีย์บอร์ดอันใหม่เก็บไว้เป็นอันสำรองได้เลย", "คีย์บอร์ดใหม่ก็เสียครับ", "ต้องลงวินโดวส์ใหม่ครับ")
+explain_best = 0
+pib_intro = PackedStringArray("เปลี่ยนคีย์บอร์ดแล้วยังเป็น แปลว่าปัญหาน่าจะไม่ได้อยู่ที่คีย์บอร์ด", "ลองย้ายไปช่อง USB อื่นดู ถ้าใช้ได้ แปลว่าช่องเดิมเสีย")
+pib_lesson = PackedStringArray("เปลี่ยนของแล้วยังเป็น ให้สงสัยจุดที่ยังไม่ได้เปลี่ยน", "ลองช่องอื่นก่อนซื้อของใหม่ ประหยัดเงินลูกค้า")

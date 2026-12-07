@@ -33,6 +33,7 @@ var _finished := false
 const GIVE_UP_SCENE := preload("res://Scene/MiniGame/PartBase/give_up_layer.tscn")
 ## ผู้เล่นกดยอมแพ้ → คะแนน 0 · งานกลับขึ้นกระดานวันถัดไป (DayLoop)
 var gave_up := false
+var skipped := false ## [0.9.6] กดข้ามบทฝึก → ไม่นับว่าเรียนแล้ว
 
 
 func _ready() -> void:
@@ -124,7 +125,31 @@ func _finish(report: bool) -> void:
 	_store_scenario_report()
 	if report:
 		_report_repair()
+	_mark_tutorial_done()
 	minigame_finished.emit(_mistakes)
+
+
+## [0.9.6] เล่นบทฝึก/เควสต์ของ Part นี้จนจบแล้ว (ไม่ใช่งานลูกค้า · ไม่ได้ยอมแพ้) → งานลูกค้า Part นี้ไม่ต้องขึ้นไกด์ซ้ำ
+## (เดิมนับเฉพาะงานลูกค้าที่ซ่อมผ่าน → งานแรมงานแรกหลังบทฝึกแรมยังโชว์ไกด์เต็มเหมือนบทฝึก · ผลทดสอบ 7 ธ.ค.)
+func _mark_tutorial_done() -> void:
+	var gs := _game_state()
+	if gs == null or has_meta("work_order") or gave_up or skipped:
+		return
+	gs.story_flags["tut_done_" + String(_part_key())] = true
+
+
+func _part_key() -> StringName:
+	return part_id if part_id != &"" else StringName(scene_file_path.get_file().get_basename())
+
+
+func _game_state() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null(^"GameState") if tree else null
+
+
+func tutorial_done() -> bool:
+	var gs := _game_state()
+	return gs != null and (gs.has_cleared(_part_key()) or bool(gs.story_flags.get("tut_done_" + String(_part_key()), false)))
 
 
 func _build_qte() -> void:
@@ -185,6 +210,7 @@ func skip() -> void:
 		pib.hide()
 	if is_instance_valid(_skip_btn):
 		_skip_btn.disabled = true
+	skipped = true
 	_finish(false)
 
 
@@ -219,7 +245,7 @@ func guide_on() -> bool:
 	var id := part_id if part_id != &"" else StringName(scene_file_path.get_file().get_basename())
 	if has_meta("work_order") and gs and gs.rank_level >= gs.economy.guide_hint_rank and not hint_requested: # [0.6.0 ขั้น J] ยศเชี่ยวชาญ: ใบ้เมื่อขอ
 		return false
-	return not (has_meta("work_order") and gs and gs.has_cleared(id))
+	return not (has_meta("work_order") and gs and (gs.has_cleared(id) or tutorial_done()))
 
 
 func _say_try_yourself() -> void:

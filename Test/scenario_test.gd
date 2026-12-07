@@ -11,12 +11,12 @@ func _ready() -> void:
 	gs.reset()
 	var e: EconomyConfig = gs.economy
 
-	# A · คลัง: 5 Part × 5 · ข้อมูลไม่มีปัญหา · Part ละ 1 แบบเป็นเคสเดิม (default) · อะไหล่มีจริง · ชื่อ phase ที่ข้ามได้มีจริง
+	# A · คลัง: 5 Part × 8 ([0.9.6] +3 เปิด พ.ค./ส.ค.) · ข้อมูลไม่มีปัญหา · Part ละ 1 แบบเป็นเคสเดิม (default) · อะไหล่มีจริง · ชื่อ phase ที่ข้ามได้มีจริง
 	var parts := [&"part_ram", &"part_mainboard", &"part_gpu", &"part_front_panel", &"part_bios"]
 	var bad := PackedStringArray()
 	for p in parts:
 		var list := ScenarioBook.all_of(p)
-		if list.size() != 5:
+		if list.size() != 8 or list.filter(func(s: RepairScenario) -> bool: return s.min_month > 1).size() != 3:
 			bad.append("%s มี %d แบบ" % [p, list.size()])
 		var defaults := list.filter(func(s: RepairScenario) -> bool: return s.flags.get("default", false)).size()
 		if defaults != 1:
@@ -27,7 +27,7 @@ func _ready() -> void:
 			for it in [s.needs_part] + s.part_alternatives:
 				if it != &"" and not ResourceLoader.exists("res://Resources/Shop/%s.tres" % it):
 					bad.append("%s: ไม่มีของ %s" % [s.id, it])
-	_check(bad.is_empty(), "คลังสถานการณ์ 25 แบบไม่มีปัญหา %s" % ", ".join(bad))
+	_check(bad.is_empty(), "คลังสถานการณ์ 40 แบบไม่มีปัญหา (Part ละ 8 · กลางปี 3) %s" % ", ".join(bad))
 
 	# B · สุ่ม: ไม่ซ้ำ 2 ครั้งล่าสุด · น้ำท่วมเฉพาะเดือน 8+ · seed เดิมผลเดิม
 	var rng := RandomNumberGenerator.new()
@@ -44,6 +44,16 @@ func _ready() -> void:
 		if r.condition == &"flood":
 			floods += 1
 	_check(not repeat, "60 ครั้งไม่ซ้ำ 2 ครั้งล่าสุด")
+	# [0.9.6] อาการชุดกลางปีไม่ออกก่อนเดือนที่ตั้ง · ออกได้หลังจากนั้น
+	var early := false
+	var late := { }
+	for i in 200:
+		var re := ScenarioBook.roll(&"part_gpu", rng, [], 4, 4)
+		if (re.scenario as RepairScenario).min_month > 1:
+			early = true
+		var rl := ScenarioBook.roll(&"part_gpu", rng, [], 4, 9)
+		late[(rl.scenario as RepairScenario).id] = true
+	_check(not early and late.has(&"gpu_g6_seat") and late.has(&"gpu_g8_sag"), "เม.ย. ไม่มีอาการชุดกลางปี · ก.ย. มีทั้งชุด พ.ค. และ ส.ค. (%d แบบ)" % late.size())
 	_check(floods == 0, "เดือน มี.ค. ไม่มีเครื่องน้ำท่วม")
 	var r1 := ScenarioBook.roll(&"part_ram", _seeded(3), [], 4, 9)
 	var r2 := ScenarioBook.roll(&"part_ram", _seeded(3), [], 4, 9)

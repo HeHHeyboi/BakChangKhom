@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_g8_sag"
+part = &"part_gpu"
+title = "G-8 การ์ดหนักจนห้อย"
+symptom = "การ์ดจอตัวใหญ่ใช้มาได้ปีหนึ่ง ช่วงนี้ภาพดับวูบบ่อย"
+job_title = "ค้ำการ์ดจอ"
+cause = "การ์ดใหญ่ไม่มีขาค้ำ ห้อยลงจนหน้าสัมผัสในสล็อตไม่แน่น"
+lines = Dictionary[String, String]({"INSPECT_LED": "ปลายการ์ดห้อยลงต่ำกว่าฝั่งน็อตเห็นได้ชัด|ลองยกขึ้นนิดเดียวภาพกลับมาเลย", "INSPECT_CABLE": "สายไฟการ์ดดึงรั้งอยู่ด้วย ทำให้ห้อยหนักขึ้น"})
+diag_choices = PackedStringArray("การ์ดห้อย หน้าสัมผัสสล็อตไม่แน่น", "การ์ดจอเสีย", "จอเสีย", "ติดไวรัส")
+diag_wrong = "ลองดูแนวการ์ดเทียบกับเมนบอร์ด ตรงหรือเอียง"
+diag_correct = "ถูก การ์ดหนักห้อยลงจนสล็อตสัมผัสไม่ดี เสียบใหม่แล้วใส่ขาค้ำ"
+decoy = "ถ้าเปลี่ยนการ์ดใหม่โดยไม่ค้ำ ไม่นานก็ห้อยอีก"
+teach = "การ์ดตัวใหญ่ควรมีขาค้ำ และสายไฟไม่ควรดึงรั้งการ์ด"
+min_month = 8
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 8) — รอทีมตรวจความถูกต้อง

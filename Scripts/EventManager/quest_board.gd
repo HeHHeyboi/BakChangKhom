@@ -10,13 +10,14 @@ class_name QuestBoard extends CanvasLayer
 ## ความถี่อัปเดตเป้าเดือน (วินาที) — อ่านจาก GameState/TimeSystem ตรง ๆ ไม่ต้องต่อสัญญาณ
 @export var refresh_interval := 0.5
 
-const COL_TODO := Color(0.96, 0.96, 0.96)
-const COL_DONE := Color(0.55, 0.85, 0.55)
+const COL_TODO := Color(0.25, 0.16, 0.1) ## [0.9.6] การ์ดครีม (เดิมพื้นเทาเข้ม)
+const COL_DONE := Color(0.18, 0.5, 0.2)
 
 ## true = ย่ออยู่ (เห็นแค่หัว)
 var collapsed := false
 
 var _event_map: Dictionary[Event, Label] = { }
+var _mission_labels: Array[Label] = [] ## [0.9.6] ภารกิจประจำเดือน (MissionBook) ใต้เป้ากำไร
 var _t := 0.0
 
 @onready var _panel: PanelContainer = $PanelContainer
@@ -124,12 +125,38 @@ func _fill_month() -> void:
 	var left: int = ts.days_left_in_month()
 	var tail := ("เหลือ %d วันเปิดร้าน" % left) if left > 0 else "วันสุดท้ายของเดือน"
 	_month_sub.text = "ตอนนี้ %s · %s" % [MonthGoalBar._baht(profit), tail]
+	_fill_missions(m)
 	var ev: Dictionary = GameState.economy.month_event(m) if GameState.economy else { }
 	var name: String = ev.get("name", "")
 	_month_event.visible = name != ""
 	if name != "":
 		_month_event.text = "เทศกาล: " + name
 		_month_event.tooltip_text = ev.get("note", "")
+
+
+## [0.9.6] ภารกิจประจำเดือน 3 ข้อ · ทำได้ = ✔ + ป้ายแจ้ง (DayLoop.visitor_toast)
+func _fill_missions(m: int) -> void:
+	for v in MissionBook.update(m):
+		var dl := get_node_or_null(^"/root/DayLoop")
+		if dl and dl.get("visitor_toast") and is_instance_valid(dl.visitor_toast):
+			dl.visitor_toast.show_message("ภารกิจสำเร็จ! ✔", "%s · XP +%d · ชื่อเสียง +%d" % [v.text, MissionBook.REWARD_XP, MissionBook.REWARD_REP])
+	var list := MissionBook.view(m)
+	while _mission_labels.size() < list.size():
+		var l := Label.new()
+		l.name = "Mission%d" % _mission_labels.size()
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 15)
+		_month_box.add_child(l)
+		_month_box.move_child(l, _month_goal.get_index() + 1 + _mission_labels.size())
+		_mission_labels.append(l)
+	for i in _mission_labels.size():
+		var l := _mission_labels[i]
+		l.visible = i < list.size()
+		if not l.visible:
+			continue
+		var v: Dictionary = list[i]
+		l.text = ("✔  %s" % v.text) if v.done else ("☐  %s (%d/%d)" % [v.text, v.cur, v.target])
+		l.add_theme_color_override("font_color", COL_DONE if v.done else COL_TODO)
 
 
 func _relayout() -> void:

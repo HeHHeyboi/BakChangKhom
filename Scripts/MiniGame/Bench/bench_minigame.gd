@@ -16,12 +16,17 @@ const PORT_RECTS := {
 	"usb1": Rect2(352, 92, 42, 18), "usb2": Rect2(352, 118, 42, 18),
 	"usb3": Rect2(404, 92, 42, 18), "usb4": Rect2(404, 118, 42, 18),
 	"hdmi_mb": Rect2(352, 162, 54, 20), "lan": Rect2(418, 156, 34, 30), "audio": Rect2(360, 220, 24, 24),
-	"hdmi_gpu": Rect2(362, 414, 54, 20), "dp_gpu": Rect2(432, 414, 48, 20), "power": Rect2(358, 532, 48, 40),
+	"hdmi_gpu": Rect2(362, 414, 54, 20), "dp_gpu": Rect2(524, 414, 48, 20), "power": Rect2(358, 532, 48, 40),
 }
 const PORT_NAMES := {
-	"usb1": "USB 1", "usb2": "USB 2", "usb3": "USB 3", "usb4": "USB 4", "hdmi_mb": "จอ (เมนบอร์ด)", "lan": "สายแลน",
-	"audio": "เสียง", "hdmi_gpu": "จอ (การ์ดจอ)", "dp_gpu": "DP (การ์ดจอ)", "power": "ไฟเข้า",
+	"usb1": "USB 1", "usb2": "USB 2", "usb3": "USB 3", "usb4": "USB 4", "hdmi_mb": "HDMI จอ (เมนบอร์ด)", "lan": "LAN สายแลน",
+	"audio": "เสียง", "hdmi_gpu": "HDMI จอ (การ์ดจอ)", "dp_gpu": "DisplayPort (การ์ดจอ)", "power": "ไฟเข้า",
 }
+## [0.9.6] ป้ายใต้ช่อง (USB มีป้ายหัวแถวแล้ว)
+const PORT_TAGS := {
+	"hdmi_mb": "HDMI", "lan": "LAN", "audio": "เสียง", "hdmi_gpu": "HDMI", "dp_gpu": "DP", "power": "ไฟเข้า (AC)",
+}
+const PLUG_SHORT := { "keyboard": "คีย์", "mouse": "เมาส์", "monitor": "จอ", "power": "ไฟ" }
 const PLUG_NAMES := { "keyboard": "คีย์บอร์ด", "mouse": "เมาส์", "monitor": "สายจอ", "power": "ปลั๊กไฟ" }
 const PLUG_COLORS := {
 	"keyboard": Color(0.3, 0.55, 0.85), "mouse": Color(0.35, 0.7, 0.4), "monitor": Color(0.85, 0.55, 0.2), "power": Color(0.35, 0.35, 0.38),
@@ -145,6 +150,8 @@ func unplug(plug: String) -> void:
 func plug_in(plug: String, port: String) -> String:
 	if not BenchTask.PLUGS.has(plug) or not BenchTask.PORTS.has(port):
 		return "ไม่มีสาย/ช่องนี้"
+	if not task.has_gpu and port.ends_with("_gpu"): # [0.9.6] เครื่องไม่มีการ์ดจอ = แผ่นปิดเปล่า
+		return "เครื่องนี้ไม่มีการ์ดจอ ตรงนี้เป็นแผ่นปิดช่องเปล่า"
 	for k in plugs:
 		if plugs[k] == port and k != plug:
 			return "ช่องนี้มีสาย%sเสียบอยู่แล้ว" % PLUG_NAMES[k]
@@ -390,7 +397,24 @@ func _plug_pos(plug: String) -> Vector2:
 	if port == "":
 		return PLUG_REST[plug]
 	var r: Rect2 = PORT_RECTS[port]
+	if _compact(plug):
+		return r.position - Vector2(2, 2) # [0.9.6] หัว USB เสียบทับช่องเลย (เดิมวางขวาของช่อง → บังช่อง/หัวสายข้าง ๆ)
 	return Vector2(r.position.x + r.size.x + 4, r.position.y + r.size.y / 2.0 - 13)
+
+
+## [0.9.6] สายที่เสียบแล้วแสดงเป็นหัวเล็กทับช่องนั้นเลย (เดิมวางขวาของช่อง → สายจอที่ HDMI บังช่อง LAN · หัว USB บังกันเอง)
+## ยกเว้นปลั๊กไฟ (ที่ว่างพอ)
+func _compact(plug: String) -> bool:
+	var port: String = plugs.get(plug, "")
+	return port != "" and port != "power"
+
+
+## จุดออกของสายบนหัวสาย (Board ใช้ลากเส้นไปอุปกรณ์)
+func plug_anchor(plug: String) -> Vector2:
+	var b: Button = _plug_btns.get(plug)
+	if b == null:
+		return _plug_pos(plug) + Vector2(86, 13)
+	return b.position + Vector2(b.size.x, b.size.y / 2.0)
 
 
 func _refresh() -> void:
@@ -398,9 +422,16 @@ func _refresh() -> void:
 		return
 	for plug in _plug_btns:
 		var b: Button = _plug_btns[plug]
+		var small := _compact(plug)
+		var pw: float = (PORT_RECTS[plugs[plug]] as Rect2).size.x + 4 if small else 86.0
+		b.custom_minimum_size = Vector2(maxf(46, pw), 22) if small else Vector2(86, 26)
+		b.add_theme_font_size_override("font_size", 11 if small else 13)
+		b.text = (PLUG_SHORT[plug] if small else PLUG_NAMES[plug]) + (" ✓" if plug == selected_plug else "")
+		b.tooltip_text = "สาย" + PLUG_NAMES[plug]
+		b.size = b.custom_minimum_size
+		b.reset_size()
 		b.position = _plug_pos(plug)
 		b.modulate = Color(1.3, 1.3, 0.7) if plug == selected_plug else Color.WHITE
-		b.text = PLUG_NAMES[plug] + (" ✓" if plug == selected_plug else "")
 	(_ui.get_node("PowerSwitch") as Button).text = "เปิดอยู่" if pc_on else "ปิดอยู่"
 	for c in _note_box.get_children():
 		c.queue_free()
@@ -654,7 +685,7 @@ class Board extends Control:
 		draw_rect(Rect2(330, 396, 370, 48), Color(0.55, 0.57, 0.62) if m.task.has_gpu else Color(0.3, 0.31, 0.34))
 		draw_rect(Rect2(330, 396, 370, 48), ink, false, 2)
 		if m.task.has_gpu:
-			_port_label("การ์ดจอ", Vector2(500, 412))
+			_port_label("การ์ดจอ", Vector2(600, 412))
 		for y in [456, 480]:
 			draw_rect(Rect2(330, y, 370, 18), Color(0.3, 0.31, 0.34))
 		# PSU
@@ -663,18 +694,20 @@ class Board extends Control:
 		draw_circle(Vector2(610, 555), 34, Color(0.12, 0.12, 0.13))
 		for r in [28, 18]:
 			draw_arc(Vector2(610, 555), r, 0, TAU, 32, Color(0.35, 0.36, 0.4), 2)
-		# ช่องทั้งหมด
+		# ช่องทั้งหมด — [0.9.6] วาดรูปร่างตามชนิดช่องจริง + ป้ายชื่อใต้ช่อง (ผลทดสอบ 7 ธ.ค.: แยก LAN กับ HDMI ไม่ออก)
 		for port in BenchMinigame.PORT_RECTS:
+			if port.ends_with("_gpu") and not m.task.has_gpu:
+				continue
 			var r: Rect2 = BenchMinigame.PORT_RECTS[port]
 			var kind: String = BenchTask.PORTS[port]
-			var col: Color = {"usb": Color(0.15, 0.3, 0.75), "hdmi": Color(0.1, 0.1, 0.1), "lan": Color(0.85, 0.75, 0.3),
-				"audio": Color(0.4, 0.75, 0.35), "dp": Color(0.1, 0.1, 0.1), "power": Color(0.08, 0.08, 0.08)}.get(kind, Color.BLACK)
-			if kind == "audio":
-				draw_circle(r.get_center(), r.size.x / 2.0, col)
-				draw_arc(r.get_center(), r.size.x / 2.0, 0, TAU, 20, ink, 2)
-			else:
-				draw_rect(r, col)
-				draw_rect(r, ink, false, 2)
+			_port_shape(kind, r, ink)
+		if not m.task.has_gpu:
+			_port_label("แผ่นปิดช่อง (ไม่มีการ์ดจอ)", Vector2(420, 428))
+		for port in BenchMinigame.PORT_TAGS:
+			if port.ends_with("_gpu") and not m.task.has_gpu:
+				continue
+			var r: Rect2 = BenchMinigame.PORT_RECTS[port]
+			_tag(BenchMinigame.PORT_TAGS[port], Vector2(r.get_center().x, r.end.y + 3))
 		# อุปกรณ์ลูกค้า (ขวา)
 		_device(Rect2(800, 40, 330, 150), "จอ", m.device_ok("monitor"), "ขึ้นภาพ" if m.device_ok("monitor") else "ไม่มีสัญญาณ")
 		_device(Rect2(800, 230, 330, 100), "คีย์บอร์ด", m.device_ok("keyboard"), "ไฟ Caps Lock ติด" if m.device_ok("keyboard") else "ไฟไม่ติด")
@@ -684,7 +717,7 @@ class Board extends Control:
 		for plug in BenchMinigame.PLUG_REST:
 			if m.plugs.get(plug, "") == "":
 				continue
-			var a: Vector2 = m._plug_pos(plug) + Vector2(86, 13)
+			var a: Vector2 = m.plug_anchor(plug)
 			var dev: Vector2 = BenchMinigame.PLUG_REST[plug] + Vector2(43, 0)
 			var c1: Vector2 = a + Vector2(120, 0)
 			var c2: Vector2 = dev + Vector2(-80, 40)
@@ -694,6 +727,63 @@ class Board extends Control:
 				var u := 1.0 - t
 				pts.append(u * u * u * a + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * dev)
 			draw_polyline(pts, BenchMinigame.PLUG_COLORS[plug].darkened(0.3), 5, true)
+
+	## รูปร่างช่องให้ใกล้ของจริง: HDMI = คางหมู · DP = มุมตัดข้างเดียว · LAN = สี่เหลี่ยมมีบ่าล็อก · USB = ลิ้นขาวด้านใน
+	func _port_shape(kind: String, r: Rect2, ink: Color) -> void:
+		match kind:
+			"audio":
+				draw_circle(r.get_center(), r.size.x / 2.0, Color(0.4, 0.75, 0.35))
+				draw_arc(r.get_center(), r.size.x / 2.0, 0, TAU, 20, ink, 2)
+				draw_circle(r.get_center(), r.size.x / 5.0, Color(0.08, 0.08, 0.08))
+			"hdmi":
+				var c := 6.0
+				var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y - c), Vector2(r.end.x - c, r.end.y), Vector2(r.position.x + c, r.end.y), Vector2(r.position.x, r.end.y - c)])
+				draw_colored_polygon(pts, Color(0.08, 0.08, 0.09))
+				pts.append(pts[0])
+				draw_polyline(pts, Color(0.85, 0.86, 0.9), 2)
+				draw_rect(Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 5)), Color(0.9, 0.75, 0.3))
+			"dp":
+				var c := 7.0
+				var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y), Vector2(r.position.x + c, r.end.y), Vector2(r.position.x, r.end.y - c)])
+				draw_colored_polygon(pts, Color(0.08, 0.08, 0.09))
+				pts.append(pts[0])
+				draw_polyline(pts, Color(0.85, 0.86, 0.9), 2)
+				draw_rect(Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 5)), Color(0.9, 0.75, 0.3))
+			"lan":
+				draw_rect(r, Color(0.86, 0.87, 0.9))
+				draw_rect(r, ink, false, 2)
+				var inner := Rect2(r.position + Vector2(5, 4), r.size - Vector2(10, 12))
+				draw_rect(inner, Color(0.1, 0.1, 0.11))
+				draw_rect(Rect2(Vector2(r.get_center().x - 6, inner.end.y), Vector2(12, 5)), Color(0.1, 0.1, 0.11))
+				draw_rect(Rect2(r.position + Vector2(3, 2), Vector2(5, 3)), Color(0.3, 0.85, 0.35))
+				draw_rect(Rect2(Vector2(r.end.x - 8, r.position.y + 2), Vector2(5, 3)), Color(1, 0.7, 0.2))
+			"usb":
+				draw_rect(r, Color(0.15, 0.3, 0.75))
+				draw_rect(r, ink, false, 2)
+				draw_rect(Rect2(r.position + Vector2(5, 4), Vector2(r.size.x - 10, 5)), Color(0.95, 0.95, 0.95))
+			"power":
+				var pts := PackedVector2Array([r.position + Vector2(8, 0), Vector2(r.end.x - 8, r.position.y), Vector2(r.end.x, r.position.y + 10), Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y), Vector2(r.position.x, r.position.y + 10)])
+				draw_colored_polygon(pts, Color(0.08, 0.08, 0.08))
+				pts.append(pts[0])
+				draw_polyline(pts, Color(0.5, 0.5, 0.55), 2)
+				for x in [-12.0, 0.0, 12.0]:
+					draw_rect(Rect2(r.get_center() + Vector2(x - 2, -6 if x == 0.0 else 0.0), Vector2(4, 10)), Color(0.75, 0.75, 0.78))
+			_:
+				draw_rect(r, Color.BLACK)
+				draw_rect(r, ink, false, 2)
+
+	## ป้ายชื่อช่องแบบป้ายครีมขอบดำ (อ่านออกบนพื้นเทาและพื้นมืด) · right = วางขวาของช่องแทนใต้ช่อง
+	func _tag(t: String, top_center: Vector2, right := false) -> void:
+		var f := get_theme_default_font()
+		var fs := 12
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
+		var box := Rect2(top_center - Vector2(w / 2.0, 0), Vector2(w, 16))
+		if right:
+			var pr: Rect2 = BenchMinigame.PORT_RECTS["power"]
+			box.position = Vector2(pr.end.x + 8, pr.get_center().y - 8)
+		draw_rect(box, Color(1, 0.97, 0.88))
+		draw_rect(box, Color(0.16, 0.12, 0.09), false, 1)
+		draw_string(f, box.position + Vector2(5, 12), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.16, 0.12, 0.09))
 
 	func _port_label(t: String, at: Vector2) -> void:
 		draw_string(get_theme_default_font(), at + Vector2(0, -2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.1, 0.1, 0.12))

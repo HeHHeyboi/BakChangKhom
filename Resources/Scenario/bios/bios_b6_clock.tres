@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bios_b6_clock"
+part = &"part_bios"
+title = "B-6 นาฬิกาเครื่องผิดหลายปี"
+symptom = "เข้าเว็บธนาคารไม่ได้ ขึ้นว่าการเชื่อมต่อไม่ปลอดภัย"
+job_title = "ตั้งวันเวลาใน BIOS"
+cause = "วันที่ใน BIOS ถูกตั้งย้อนไปหลายปี เว็บที่ตรวจใบรับรองความปลอดภัยเลยไม่ยอมเปิด"
+lines = Dictionary[String, String]({"INSPECT_BOOT": "บูตเข้าวินโดวส์ได้ปกติ", "INSPECT_MEMORY": "แรมขึ้นครบ"})
+diag_choices = PackedStringArray("วันเวลาในเครื่องผิด ใบรับรองเว็บเลยไม่ผ่าน", "เน็ตเสีย", "ติดไวรัส", "ธนาคารปิดระบบ")
+diag_wrong = "เว็บอื่นเข้าได้ไหม แล้วนาฬิกามุมจอบอกปีอะไร"
+diag_correct = "ถูก นาฬิกาผิดหลายปี เว็บเลยคิดว่าใบรับรองหมดอายุ ตั้งเวลาใหม่ก็เข้าได้"
+optional_phases = PackedStringArray("OS_INSTALL")
+decoy = "ถ้ารีบลงวินโดวส์ใหม่ อาการไม่หายเพราะเวลาอยู่ใน BIOS"
+teach = "เว็บขึ้นว่าไม่ปลอดภัยทุกเว็บ ให้เช็กวันเวลาในเครื่องก่อน"
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

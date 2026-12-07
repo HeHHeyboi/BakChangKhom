@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RepairScenario" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/repair_scenario.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_g7_tie"
+part = &"part_gpu"
+title = "G-7 สายรัดขัดใบพัด"
+symptom = "การ์ดจอมีเสียงแกรก ๆ แล้วเล่นเกมไปสักพักภาพกระตุก"
+job_title = "จัดสายในเคส"
+cause = "สายรัดเคเบิลหลุดมาขัดใบพัดการ์ดจอ พัดลมหมุนไม่สุด การ์ดร้อนจนลดความเร็ว"
+lines = Dictionary[String, String]({"INSPECT_LED": "พัดลมการ์ดมีเสียงแกรก ๆ|สายรัดเคเบิลหลุดลงมาขัดใบพัดอยู่", "INSPECT_CABLE": "สายไฟการ์ดเสียบครบดี"})
+diag_choices = PackedStringArray("สายรัดขัดใบพัด พัดลมการ์ดหมุนไม่สุด", "การ์ดจอเสีย", "พาวเวอร์ไม่พอ", "จอเสีย")
+diag_wrong = "เสียงแกรก ๆ มาจากไหน ลองดูใบพัดการ์ดใกล้ ๆ"
+diag_correct = "ใช่ สายรัดขัดใบพัด จัดสายให้เรียบร้อยแล้วพัดลมก็หมุนเต็มที่"
+decoy = "ถ้าตัดสายรัดทิ้งเฉย ๆ สายไฟจะห้อยลงมาโดนใบพัดอีก"
+teach = "จัดสายในเคสให้เรียบร้อย ไม่ให้อะไรห้อยใกล้พัดลม"
+min_month = 5
+# [Claude 7 ธ.ค. 2569 · 0.9.6] ร่างอาการชุดกลางปี (เปิดเดือน 5) — รอทีมตรวจความถูกต้อง

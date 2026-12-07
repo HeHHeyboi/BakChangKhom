@@ -143,6 +143,9 @@ static func save() -> bool:
 		push_warning("SaveGame: เขียนไฟล์ไม่ได้ (%d)" % FileAccess.get_open_error())
 		return false
 	f.store_string(JSON.stringify(d, "\t"))
+	var ol = (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"OnlineLog")
+	if ol: # [0.9.6] สำรองเซฟขึ้น backend (/save)
+		ol.push_save(d)
 	return true
 
 

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BenchTask" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/bench_task.gd" id="1_task"]
+
+[resource]
+script = ExtResource("1_task")
+goal = 2
+title = "ผงกาแฟติดคีย์บอร์ด"
+pc_name = "คอมพิวเตอร์ของเพื่อนร่วมงาน"
+request = "ทำผงกาแฟสามในหนึ่งหกใส่คีย์บอร์ด ปุ่มเว้นวรรคกดแล้วติด"
+dirt_spots = 8
+traps = Array[StringName]([&"water", &"clean_plugged", &"force_plug", &"pull_power"])
+ask_options = PackedStringArray("หกเป็นผงหรือเป็นน้ำครับ", "ใช้คีย์บอร์ดมานานหรือยังครับ", "ทำงานกี่โมงครับ")
+ask_best = 0
+ask_answer = "เป็นผงแห้ง ๆ ยังไม่ได้ชงเลย โชคดีไป"
+ask_note = "ผงแห้ง ไม่เปียก (ห้ามใช้น้ำ)"
+explain_options = PackedStringArray("ผงแห้งใช้แปรงปัดแล้วเป่าออกได้ ถอดสายก่อนทำความสะอาดทุกครั้ง ห้ามเช็ดด้วยผ้าเปียกเพราะผงจะกลายเป็นน้ำเหนียวใต้ปุ่ม", "ล้างน้ำเลยครับ", "ซื้อคีย์บอร์ดใหม่ดีกว่า")
+explain_best = 0
+pib_intro = PackedStringArray("ผงแห้งยังดี ถ้าเจอน้ำจะเหนียวทันที ห้ามใช้ผ้าเปียกนะ", "ถอดสายคีย์บอร์ดก่อน แล้วค่อยปัดกับเป่า")
+pib_lesson = PackedStringArray("ผงแห้งให้ปัดกับเป่า ห้ามใช้น้ำ", "ถอดสายก่อนทำความสะอาดอุปกรณ์ทุกชิ้น")

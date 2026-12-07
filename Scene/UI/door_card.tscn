@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/UI/door_card.gd" id="1_door"]
+[ext_resource type="Theme" path="res://Assets/UI/card_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="SB_card"]
 content_margin_left = 16.0
 content_margin_top = 14.0
 content_margin_right = 16.0
 content_margin_bottom = 14.0
-bg_color = Color(0.97, 0.94, 0.87, 0.97)
+bg_color = Color(0.94, 0.84, 0.66, 0.97)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -23,7 +24,7 @@ content_margin_left = 10.0
 content_margin_top = 10.0
 content_margin_right = 10.0
 content_margin_bottom = 10.0
-bg_color = Color(1, 1, 1, 0.6)
+bg_color = Color(1, 0.94, 0.8, 0.75)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
@@ -56,6 +57,7 @@ offset_top = 100.0
 offset_right = 1136.0
 offset_bottom = 420.0
 custom_minimum_size = Vector2(540, 0)
+theme = ExtResource("2_theme")
 theme_override_styles/panel = SubResource("SB_card")
 script = ExtResource("1_door")
 
@@ -212,7 +214,7 @@ text = "ให้มิ้นทำ"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.32, 0.18, 1)
+theme_override_colors/font_color = Color(0.32, 0.22, 0.12, 1)
 theme_override_font_sizes/font_size = 15
 text = "ยังไม่มีลูกค้าหน้าร้าน"
 horizontal_alignment = 1

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CustomerCase" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/customer_case.gd" id="1_case"]
+[ext_resource type="Resource" path="res://Resources/Bench/bench_keyboard_coffee.tres" id="2_task"]
+
+[resource]
+script = ExtResource("1_case")
+id = &"lv2_coworker_coffee"
+customer = "เพื่อนร่วมงาน"
+reason = "ผงกาแฟหกใส่คีย์บอร์ด"
+device = "คอมพิวเตอร์ของเพื่อนร่วมงาน"
+symptom = "ปุ่มเว้นวรรคกดแล้วติด"
+level = 2
+est_slots = 2
+due_shifts = 2
+part_id = "part_bench"
+job_title = "ทำความสะอาดคีย์บอร์ด (ผงกาแฟ)"
+bench_task = ExtResource("2_task")
+arrive_dialog = "res://Assets/Dialog/Customer/lv2_coworker_coffee.txt"
+thanks_text = "กดลื่นแล้ว! ต่อไปจะชงกาแฟให้ห่างคอมหน่อย"
+complain_text = "ปุ่มยังติดอยู่เลยนะ"
+months = PackedInt32Array(8, 9, 10, 11, 12)
+# [Claude 7 ธ.ค. 2569 · 0.9.6] งานหลังเครื่องชุดกลางปี

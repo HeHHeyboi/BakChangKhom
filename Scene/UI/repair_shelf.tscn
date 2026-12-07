@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/UI/repair_shelf_panel.gd" id="1_shelf"]
 [ext_resource type="Texture2D" path="res://Assets/UI/Icons/icon_shelf.png" id="2_icon"]
+[ext_resource type="Theme" path="res://Assets/UI/card_theme.tres" id="card_theme_096"]
 
 [sub_resource type="StyleBoxFlat" id="SB_btn"]
 content_margin_left = 12.0
@@ -40,7 +41,7 @@ content_margin_left = 14.0
 content_margin_top = 12.0
 content_margin_right = 14.0
 content_margin_bottom = 12.0
-bg_color = Color(0.97, 0.94, 0.87, 0.97)
+bg_color = Color(0.94, 0.84, 0.66, 0.97)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -56,13 +57,14 @@ content_margin_left = 10.0
 content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
-bg_color = Color(1, 1, 1, 0.6)
+bg_color = Color(1, 0.94, 0.8, 0.75)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
 [node name="RepairShelfPanel" type="Control"]
+theme = ExtResource("card_theme_096")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

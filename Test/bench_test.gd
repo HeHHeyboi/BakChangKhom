@@ -8,10 +8,14 @@ var fails := 0
 
 func _ready() -> void:
 	await get_tree().process_frame
-	for c in ["lv2_coworker_mouse", "lv2_teacher_monitor", "lv2_kid_keyboard"]:
+	for c in ["lv2_coworker_mouse", "lv2_teacher_monitor", "lv2_kid_keyboard", "lv2_headman_nogpu", "lv2_amnuay_usb", "lv2_coworker_coffee"]:
 		var cc: CustomerCase = load("res://Resources/Customers/%s.tres" % c)
 		_check(cc.level == 2 and cc.part_id == "part_bench" and cc.problems().is_empty(), "ลูกค้า %s ครบ %s" % [c, cc.problems()])
-	_check(DayLoop.random_pool.filter(func(c): return c.part_id == "part_bench").size() == 3, "random_pool มีงานโต๊ะหลังเครื่อง 3 งาน")
+	_check(DayLoop.random_pool.filter(func(c): return c.part_id == "part_bench").size() == 6, "random_pool มีงานโต๊ะหลังเครื่อง 6 งาน ([0.9.6] +3 กลางปี)")
+	_check((load("res://Resources/Customers/lv2_headman_nogpu.tres") as CustomerCase).months[0] == 5, "งานหลังเครื่องชุดใหม่เปิด พ.ค.")
+	for c in ["lv2_headman_nogpu", "lv2_amnuay_usb", "lv2_coworker_coffee"]:
+		var probs: Array = DialogUtil.lint("res://Assets/Dialog/Customer/%s.txt" % c, DialogUtil.known_speakers())
+		_check(probs.is_empty(), "บทมาร้าน %s ผ่านกฎไฟล์บท %s" % [c, probs])
 
 	# ---- เมาส์ไม่ทำงาน
 	var m := await _open("bench_mouse_coworker")
@@ -63,6 +67,25 @@ func _ready() -> void:
 	m.plug_in("keyboard", "usb1")
 	await _pass(m, "คีย์บอร์ด", 100 - 20 - 10)
 
+	# ---- [0.9.6] ไม่มีการ์ดจอ → สายจอที่ HDMI เมนบอร์ด · ช่องการ์ดจอเป็นแผ่นปิด
+	m = await _open("bench_monitor_nogpu")
+	m.ask(m.task.ask_best)
+	m._close_modal()
+	_check(not m.device_ok("monitor"), "เริ่ม: สายจอยังไม่ได้เสียบ")
+	await _shot("nogpu_start")
+	_check(m.plug_in("monitor", "hdmi_gpu") != "", "ไม่มีการ์ดจอ → ช่องการ์ดจอเสียบไม่ได้")
+	_check(m.plug_in("monitor", "lan") != "", "หัว HDMI เสียบช่อง LAN ไม่ได้")
+	_check(m.plug_in("monitor", "hdmi_mb") == "" and m.device_ok("monitor"), "เสียบ HDMI เมนบอร์ด → ขึ้นภาพ")
+	await _shot("nogpu_fixed")
+	await _pass(m, "ไม่มีการ์ดจอ", 95)
+	# ---- [0.9.6] คีย์บอร์ดอยู่ช่องเสีย
+	m = await _open("bench_keyboard_amnuay")
+	m.ask(m.task.ask_best)
+	m._close_modal()
+	_check(not m.device_ok("keyboard") and m.device_ok("mouse"), "คีย์บอร์ดอยู่ USB 2 ที่เสีย")
+	m.unplug("keyboard")
+	_check(m.plug_in("keyboard", "usb4") == "" and m.device_ok("keyboard"), "ย้ายไป USB 4 → พิมพ์ได้")
+	await _pass(m, "คีย์บอร์ดลุงอำนวย", 100)
 	print("T DONE fails=", fails)
 	get_tree().quit()
 
