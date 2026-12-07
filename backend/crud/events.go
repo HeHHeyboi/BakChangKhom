@@ -60,6 +60,7 @@ func (e EventCRUD) Register(router *handler.Router) {
 }
 
 const maxEventDataLog = 50
+const maxByteReader = 256 * 1_000
 
 func (e EventCRUD) log(w http.ResponseWriter, req *http.Request) {
 	var err error
@@ -76,6 +77,7 @@ func (e EventCRUD) log(w http.ResponseWriter, req *http.Request) {
 		writeErrorResponse(w, http.StatusBadRequest, msg)
 		return
 	}
+	req.Body = http.MaxBytesReader(w, req.Body, maxByteReader)
 
 	var body EventReq
 	if err := json.UnmarshalRead(req.Body, &body); err != nil {
