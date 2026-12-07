@@ -13,7 +13,7 @@ output: -
 ```
 HTTP 201
 
-# ชุดปกติ 2 แถว → 201 + จำนวนแถว (crud/events.go ตอบ StatusCreated · เอกสารข้อ 3 ยังเขียน 200 → เกมรับ 2xx ทั้งคู่)
+# ชุดปกติ 2 แถว → 201 + จำนวนแถวที่ insert (crud/events.go ตอบ StatusCreated)
 # data มีค่าได้ทั้ง string / int / float / bool
 POST http://localhost:8081/log/{{player_id}}
 [Options]
@@ -36,7 +36,7 @@ HTTP 201
 jsonpath "$.inserted" == 2
 
 # 2 แถวเวลาเดียวกัน (timestamp ละเอียดแค่วินาที · จบวันเกมเขียนหลายไฟล์พร้อมกัน) → ต้องเข้าครบทั้งคู่
-# NOTE: handler ยังไม่ insert จริง จึงผ่าน · พอ insert แล้ว index unique {player_id, timestamp} (event_unique) จะชนเคสนี้
+# NOTE: event_index {player_id, timestamp} ไม่ unique จึงเข้าได้ทั้งคู่ · ถ้าเปลี่ยนเป็น unique เคสนี้จะได้ 500
 POST http://localhost:8081/log/{{player_id}}
 [Options]
 output: -

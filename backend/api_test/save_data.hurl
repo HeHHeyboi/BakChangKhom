@@ -3,7 +3,7 @@ GET http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
 output: -
 HTTP 404
 
-# ตัวอย่าง SaveInfo (crud.SaveInfo · VERSION 11)
+# ตัวอย่างเซฟ (เซิร์ฟเวอร์อ่านเฉพาะฟิลด์ใน crud.SaveReqBody · ตัวอย่างนี้ใช้ version 12)
 POST http://localhost:8081/save/9a0d856a-0c49-4aee-9052-85862c8be80e
 [Options]
 output: -
