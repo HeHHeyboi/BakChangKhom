@@ -10,8 +10,6 @@ type Player struct {
 	Guest     bool      `bson:"guest" json:"guest"`
 	FirstSeen time.Time `bson:"first_seen" json:"first_seen"`
 	LastSeen  time.Time `bson:"last_seen" json:"last_seen"`
-	Platform  string    `bson:"platform" json:"platform"`
-	Version   string    `bson:"version" json:"version"` // เวอร์ชันเกม เช่น "0.9.6-beta1"
 	Consent   bool      `bson:"consent" json:"consent"`
 }
 
@@ -19,7 +17,5 @@ type Player struct {
 type RegisterReqBody struct {
 	PlayerId string `json:"player_id"`
 	Guest    bool   `json:"guest"`
-	Platform string `json:"platform"`
-	Version  string `json:"version"`
 	Consent  bool   `json:"consent"`
 }

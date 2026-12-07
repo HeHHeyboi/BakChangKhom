@@ -80,7 +80,7 @@ func _ready() -> void:
 	var c := ConfigFile.new()
 	_check(c.load(PlayerProfile.PATH) == OK and c.get_value("player", "user_id") == "S01" and c.get_value("player", "player_id") == pid, "บันทึกลง user://player.cfg")
 	var body := PlayerProfile.register_body()
-	_check(body.player_id == pid and body.user_id == "S01" and body.generated == false and body.version != "" and body.consent == true and body.guest == false, "body /register ครบ (player_id · user_id · generated · guest · platform · version · consent)")
+	_check(body.player_id == pid and body.user_id == "S01" and body.generated == false and body.consent == true and body.guest == false and not body.has("platform") and not body.has("version"), "body /register ครบ (player_id · user_id · generated · guest · consent · ไม่มี platform/version ส่งไปกับ /log แทน)")
 	_check(FileAccess.get_file_as_string("user://playlog/login.csv").contains("S01"), "บันทึก login.csv")
 	# backend ตอบ 200 + player_id เดิมของรหัสนี้ (เข้าจากเครื่องอื่น) → ใช้ตาม
 	var other := PlayerProfile.new_uuid()

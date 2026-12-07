@@ -24,7 +24,7 @@ type SaveCRUD struct {
 	ctx  context.Context
 }
 
-func NewSaveData(coll *mongo.Collection, ctx context.Context) SaveCRUD {
+func NewSaveData(coll *mongo.Collection, ctx context.Context) CRUD {
 	return SaveCRUD{
 		coll: coll,
 		ctx:  ctx,

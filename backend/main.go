@@ -47,18 +47,23 @@ func main() {
 		}
 	}()
 
-	database := SetupDataBase(client)
-
-	saves := database.Collection(SAVE_COLLECTION)
 	router := handler.NewRouter()
 	router.GET("/health", func(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintf(w, "ok\n")
 	})
-	save_crud := crud.NewSaveData(saves, context.TODO())
+
+	database := SetupDataBase(client)
+	saves_coll := database.Collection(SAVE_COLLECTION)
+	players_coll := database.Collection(PLAYER_COLLECTION)
+	events_coll := database.Collection(EVENTS_COLLECTION)
+
+	save_crud := crud.NewSaveData(saves_coll, context.TODO())
 	save_crud.Register(router)
-	player_crud := crud.NewPlayerData(database.Collection(PLAYER_COLLECTION), context.TODO())
+	player_crud := crud.NewPlayerData(players_coll, context.TODO())
 	player_crud.Register(router)
+	event_crud := crud.NewEventCRUD(events_coll, players_coll, context.TODO())
+	event_crud.Register(router)
 
 	// Start Server
 	StartServer(router)

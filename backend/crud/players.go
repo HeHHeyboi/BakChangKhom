@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"slices"
 	"time"
 	"uuid"
 
@@ -20,14 +19,12 @@ import (
 
 const limitRegisterBody = 4 * 1024 // NOTE: 4 KB (body มีไม่กี่ฟิลด์)
 
-var platforms = []string{"web", "windows", "linux", "mac"}
-
 type PlayerCRUD struct {
 	coll *mongo.Collection
 	ctx  context.Context
 }
 
-func NewPlayerData(coll *mongo.Collection, ctx context.Context) PlayerCRUD {
+func NewPlayerData(coll *mongo.Collection, ctx context.Context) CRUD {
 	return PlayerCRUD{
 		coll: coll,
 		ctx:  ctx,
@@ -75,14 +72,6 @@ func (p PlayerCRUD) register(w http.ResponseWriter, req *http.Request) {
 		writeErrorResponse(w, http.StatusBadRequest, "Invalid uuid: 'player_id' must be UUID")
 		return
 	}
-	if !slices.Contains(platforms, body.Platform) {
-		writeErrorResponse(w, http.StatusBadRequest, "Invalid platform: "+body.Platform)
-		return
-	}
-	if body.Version == "" {
-		writeErrorResponse(w, http.StatusBadRequest, "Request Error: expected game version")
-		return
-	}
 	// NOTE: ไม่ยินยอม = เก็บในเครื่องอย่างเดียว ไม่ควรส่งมา → ไม่เก็บข้อมูล
 	if !body.Consent {
 		writeErrorResponse(w, http.StatusBadRequest, "Request Error: consent is required")
@@ -100,8 +89,6 @@ func (p PlayerCRUD) register(w http.ResponseWriter, req *http.Request) {
 			Guest:     body.Guest,
 			FirstSeen: now,
 			LastSeen:  now,
-			Platform:  body.Platform,
-			Version:   body.Version,
 			Consent:   body.Consent,
 		}
 		_, err := p.coll.InsertOne(p.ctx, player)

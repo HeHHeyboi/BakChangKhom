@@ -6,8 +6,6 @@ output: -
 {
   "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11",
   "guest": false,
-  "platform": "web",
-  "version": "0.9.6-beta1",
   "consent": true
 }
 ```
@@ -24,8 +22,6 @@ delay: 3s
 {
   "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11",
   "guest": false,
-  "platform": "web",
-  "version": "0.9.6-beta1",
   "consent": true
 }
 ```
@@ -38,16 +34,7 @@ POST http://localhost:8081/register
 [Options]
 output: -
 ```json
-{ "player_id": "S01", "guest": false, "platform": "web", "version": "0.9.6-beta1", "consent": true }
-```
-HTTP 400
-
-# platform ไม่รู้จัก → 400
-POST http://localhost:8081/register
-[Options]
-output: -
-```json
-{ "player_id": "7c1d3a6f-4b7e-4c64-8b54-1e8f5b3a2d22", "guest": true, "platform": "ps5", "version": "0.9.6-beta1", "consent": true }
+{ "player_id": "S01", "guest": false, "consent": true }
 ```
 HTTP 400
 
@@ -56,7 +43,7 @@ POST http://localhost:8081/register
 [Options]
 output: -
 ```json
-{ "player_id": "7c1d3a6f-4b7e-4c64-8b54-1e8f5b3a2d22", "guest": true, "platform": "web", "version": "0.9.6-beta1", "consent": false }
+{ "player_id": "7c1d3a6f-4b7e-4c64-8b54-1e8f5b3a2d22", "guest": true, "consent": false }
 ```
 HTTP 400
 

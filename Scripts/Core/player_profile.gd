@@ -190,8 +190,6 @@ func register_body() -> Dictionary:
 		"user_id": user_id,
 		"generated": generated,
 		"guest": guest,
-		"platform": platform(),
-		"version": Playlog.game_version(),
 		"consent": consent,
 	}
 

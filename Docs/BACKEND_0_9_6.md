@@ -23,16 +23,16 @@
 
 ## 2. ขั้นตอนตั้งแต่เปิดเกม
 
-| #   | เกิดอะไร                        | ฝั่งเกม                                                                                     | ฝั่งเซิร์ฟเวอร์                                                                           |
-| --- | ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1   | เปิดเกมครั้งแรก                   | หน้าเข้าเกม: พิมพ์ User ID หรือกด Guest (`G-` + สุ่ม 6 ตัว) · ติ๊กยินยอม · เก็บใน `user://player.cfg` | —                                                                                    |
-| 2   | เข้าเกม                         | `OnlineLog.start(player_id)` · ส่ง event `session_start`                                   | `POST /log` → upsert `players` (first_seen · last_seen · platform) + insert `events` |
-| 3   | (ถ้ามีเซฟบนเซิร์ฟเวอร์แต่ไม่มีในเครื่อง) | ถาม "พบเซฟออนไลน์ เล่นต่อไหม"                                                                | `GET /save/{id}`                                                                     |
-| 4   | เล่นไปเรื่อย ๆ                    | `Playlog.append(...)` เขียน CSV ในเครื่องเหมือนเดิม **และ** ใส่แถวลง outbox                     | —                                                                                    |
-| 5   | ทุก 30 วิ / จบวัน / ปิดเกม         | ส่ง outbox ครั้งละ ≤ 50 แถว → สำเร็จค่อยลบออกจากคิว                                             | `POST /log/{id}` insert หลายแถวในครั้งเดียว                                             |
-| 6   | autosave                       | ส่งเซฟทั้งก้อน (ไม่ถี่กว่า 1 ครั้ง/นาที)                                                             | `POST /save/{id}` upsert                                                             |
-| 7   | ไม่มีเน็ต / เซิร์ฟเวอร์ล่ม            | คิวค้างใน `user://outbox.json` · ลองใหม่รอบหน้า · **ไม่เด้งเตือน ไม่ค้าง**                         | —                                                                                    |
-| 8   | ไม่ติ๊กยินยอม                      | เก็บในเครื่องอย่างเดียว ไม่ส่ง                                                                   | —                                                                                    |
+| #   | เกิดอะไร                        | ฝั่งเกม                                                                                     | ฝั่งเซิร์ฟเวอร์                                                                                         |
+| --- | ------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1   | เปิดเกมครั้งแรก                   | หน้าเข้าเกม: พิมพ์ User ID หรือกด Guest (`G-` + สุ่ม 6 ตัว) · ติ๊กยินยอม · เก็บใน `user://player.cfg` | —                                                                                                  |
+| 2   | เข้าเกม                         | `OnlineLog.start(player_id)` · ส่ง event `session_start`                                   | `POST /log` → อัปเดต `players.last_seen` + insert `events` (พร้อม `version` · `platform` ของแต่ละแถว) |
+| 3   | (ถ้ามีเซฟบนเซิร์ฟเวอร์แต่ไม่มีในเครื่อง) | ถาม "พบเซฟออนไลน์ เล่นต่อไหม"                                                                | `GET /save/{id}`                                                                                   |
+| 4   | เล่นไปเรื่อย ๆ                    | `Playlog.append(...)` เขียน CSV ในเครื่องเหมือนเดิม **และ** ใส่แถวลง outbox                     | —                                                                                                  |
+| 5   | ทุก 30 วิ / จบวัน / ปิดเกม         | ส่ง outbox ครั้งละ ≤ 50 แถว → สำเร็จค่อยลบออกจากคิว                                             | `POST /log/{id}` insert หลายแถวในครั้งเดียว                                                           |
+| 6   | autosave                       | ส่งเซฟทั้งก้อน (ไม่ถี่กว่า 1 ครั้ง/นาที)                                                             | `POST /save/{id}` upsert                                                                           |
+| 7   | ไม่มีเน็ต / เซิร์ฟเวอร์ล่ม            | คิวค้างใน `user://outbox.json` · ลองใหม่รอบหน้า · **ไม่เด้งเตือน ไม่ค้าง**                         | —                                                                                                  |
+| 8   | ไม่ติ๊กยินยอม                      | เก็บในเครื่องอย่างเดียว ไม่ส่ง                                                                   | —                                                                                                  |
 
 ## 3. Endpoint
 
@@ -48,31 +48,29 @@
 
 เกมเรียกตอนที่ผู้เล่นได้ `player_id` ครั้งแรก (ยังไม่มี id ใน `user://player.cfg`) → เซิร์ฟเวอร์หา `players` ด้วย `player_id`:
 
-- **ไม่พบ** → insert document ใหม่ (`first_seen` = `last_seen` = เวลาเซิร์ฟเวอร์ · `guest` / `platform` / `version` / `consent` จาก body)
-- **พบแล้ว** (เรียกซ้ำ id เดิม) → ไม่สร้างใหม่ · อัปเดตเฉพาะ `last_seen` เป็นเวลาเซิร์ฟเวอร์ · ค่าอื่นใน body (`guest` · `platform` · `version`) **ไม่ถูกเขียนทับ**
+- **ไม่พบ** → insert document ใหม่ (`first_seen` = `last_seen` = เวลาเซิร์ฟเวอร์ · `guest` / `consent` จาก body)
+- **พบแล้ว** (เรียกซ้ำ id เดิม) → ไม่สร้างใหม่ · อัปเดตเฉพาะ `last_seen` เป็นเวลาเซิร์ฟเวอร์ · ค่าอื่นใน body (`guest`) **ไม่ถูกเขียนทับ**
+- **ไม่รับ `platform` / `version`** — สองค่านี้เป็นของ "การเล่นแต่ละครั้ง" ไม่ใช่ของผู้เล่น (คนเดียวกันเล่นได้ทั้งเว็บและเดสก์ท็อป · เวอร์ชันเปลี่ยนได้) → ส่งไปกับ `POST /log` แล้วเก็บในแต่ละแถวของ `events` แทน เพื่อให้มีที่เก็บที่เดียว
 - ตอบ `201` ทั้งสองกรณี (แยกจากสถานะไม่ได้ว่าสร้างใหม่หรือแค่อัปเดต) → เกมลองซ้ำได้อย่างปลอดภัย
 - ถ้าผู้เล่นไม่ติ๊กยินยอม เกมไม่เรียก
 
 ```json
-{ "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11", "guest": false,
-  "platform": "web", "version": "0.9.6-beta1", "consent": true }
+{ "player_id": "5b0c2f5e-3a6d-4b53-9a43-0d7e4a2f1c11", "guest": false, "consent": true }
 ```
 
-| ฟิลด์ | ชนิด | หมายเหตุ |
-| --- | --- | --- |
+| ฟิลด์         | ชนิด    | หมายเหตุ                     |
+| ----------- | ------ | --------------------------- |
 | `player_id` | string | ต้องเป็น UUID (เหมือน `/save`) |
-| `guest` | bool | `true` = กด Guest |
-| `platform` | string | `web` · `windows` · `linux` · `mac` |
-| `version` | string | เวอร์ชันเกม ห้ามว่าง |
-| `consent` | bool | ต้องเป็น `true` |
+| `guest`     | bool   | `true` = กด Guest           |
+| `consent`   | bool   | ต้องเป็น `true`               |
 
 - body ไม่เกิน 4 KB · ตรวจ body ก่อนแตะ Mongo (ผิดข้อใดข้อหนึ่ง = `400` ไม่เขียนอะไร)
 
-| สถานะ | เมื่อ | body |
-| ----- | ----- | ---- |
-| `201` | สร้างผู้เล่นใหม่ หรือพบแล้วและอัปเดต `last_seen` | `{"msg":"ok"}` (JSON) |
-| `400` | JSON ผิด · body เกิน 4 KB · `player_id` ไม่ใช่ UUID · `platform` ไม่รู้จัก · `version` ว่าง · `consent` ไม่ใช่ `true` | ข้อความ text |
-| `500` | Mongo error · decode ไม่ได้ | ข้อความ text |
+| สถานะ | เมื่อ                                                                     | body                  |
+| ----- | ----------------------------------------------------------------------- | --------------------- |
+| `201` | สร้างผู้เล่นใหม่ หรือพบแล้วและอัปเดต `last_seen`                                | `{"msg":"ok"}` (JSON) |
+| `400` | JSON ผิด · body เกิน 4 KB · `player_id` ไม่ใช่ UUID · `consent` ไม่ใช่ `true` | ข้อความ text           |
+| `500` | Mongo error · decode ไม่ได้                                               | ข้อความ text           |
 
 > ไม่มี `409` แล้ว — id ซ้ำถือเป็นการเรียกซ้ำที่ปลอดภัย (ร่างก่อนหน้าให้ตอบ `409`)
 
@@ -92,17 +90,17 @@
 }
 ```
 
-| ฟิลด์             | ชนิด                            | ตัวอย่าง                              | หมายเหตุ                                                                                                          |
-| --------------- | ------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `session_id`    | string                         | `"s-20261203-1a2b"`                 | เกมสุ่มตอนเข้าเกมแต่ละครั้ง                                                                                            |
-| `version`       | string                         | `"0.9.6-beta1"`                     | **เวอร์ชันเกม** (คนละอย่างกับ `version` ของเซฟที่เป็นตัวเลข)                                                             |
-| `platform`      | string                         | `"web"`                             | `web` · `windows` · `linux` · `mac`                                                                              |
-| `events`        | array of object                | —                                   | 1–50 แถว                                                                                                         |
-| `events[].file` | string                         | `"repair"`                          | ชื่อไฟล์ CSV เดิมของ Playlog (`session` · `repair` · `city` · `ending` · `events` · `learn_log` …) → ไม่ต้องคิดรูปแบบใหม่ |
+| ฟิลด์                  | ชนิด                            | ตัวอย่าง                              | หมายเหตุ                                                                                                          |
+| -------------------- | ------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `session_id`         | string                         | `"s-20261203-1a2b"`                 | เกมสุ่มตอนเข้าเกมแต่ละครั้ง                                                                                            |
+| `version`            | string                         | `"0.9.6-beta1"`                     | **เวอร์ชันเกม** (คนละอย่างกับ `version` ของเซฟที่เป็นตัวเลข) · เซิร์ฟเวอร์คัดลอกลงทุกแถวใน `events` · ห้ามว่าง                  |
+| `platform`           | string                         | `"web"`                             | `web` · `windows` · `linux` · `mac` · คัดลอกลงทุกแถวใน `events` · ค่าอื่น = `400` (ย้ายมาจาก `/register`)              |
+| `events`             | array of object                | —                                   | 1–50 แถว                                                                                                         |
+| `events[].file`      | string                         | `"repair"`                          | ชื่อไฟล์ CSV เดิมของ Playlog (`session` · `repair` · `city` · `ending` · `events` · `learn_log` …) → ไม่ต้องคิดรูปแบบใหม่ |
 | `events[].timestamp` | string (ISO 8601 ไม่มี timezone) | `"2026-12-03T20:21:13"`             | เวลาในเครื่องผู้เล่น                                                                                                  |
-| `events[].ch`   | int                            | `1`                                 | บท 1–12 (= เดือนในเกม)                                                                                            |
-| `events[].day`  | int                            | `2`                                 | วันเปิดร้านในบท 1–4                                                                                                 |
-| `events[].data` | object                         | `{"part": "part_ram", "score": 85}` | คอลัมน์ของแถวนั้น · ค่าเป็น string / int / float / bool · เซิร์ฟเวอร์ไม่บังคับโครง (เก็บตามที่ส่งมา)                             |
+| `events[].ch`        | int                            | `1`                                 | บท 1–12 (= เดือนในเกม)                                                                                            |
+| `events[].day`       | int                            | `2`                                 | วันเปิดร้านในบท 1–4                                                                                                 |
+| `events[].data`      | object                         | `{"part": "part_ram", "score": 85}` | คอลัมน์ของแถวนั้น · ค่าเป็น string / int / float / bool · เซิร์ฟเวอร์ไม่บังคับโครง (เก็บตามที่ส่งมา)                             |
 
 - ตอบ `200 {"inserted": 2}` (`inserted`: int) · body ไม่เกิน 256 KB · events ไม่เกิน 50
 
@@ -126,11 +124,11 @@
 - upsert ด้วย `FindOneAndReplace` filter `{player_id: <id>}` → POST ซ้ำ id เดิม = **แทนที่เซฟเดิมทั้งก้อน** (ไม่สร้างแถวใหม่ · ไม่ชน unique index)
 - ตอบ:
 
-| สถานะ | เมื่อ                                                      | body                  |
-| ----- | -------------------------------------------------------- | --------------------- |
-| `201` | บันทึกสำเร็จ (ทั้งสร้างใหม่และแทนที่)                             | `{"msg":"ok"}` (JSON) |
+| สถานะ | เมื่อ                                                                                       | body                  |
+| ----- | ----------------------------------------------------------------------------------------- | --------------------- |
+| `201` | บันทึกสำเร็จ (ทั้งสร้างใหม่และแทนที่)                                                              | `{"msg":"ok"}` (JSON) |
 | `400` | `id` ว่าง/ไม่ใช่ UUID · อ่าน body ไม่ได้ · body เกิน 2 MB · JSON ไม่ถูกต้อง · `saved_at` parse ไม่ได้ | ข้อความ text           |
-| `500` | Mongo error | ข้อความ text           |
+| `500` | Mongo error                                                                               | ข้อความ text           |
 
 - body ไม่เกิน 2 MB (`http.MaxBytesReader` · `limixBody` = 2,048,000 ไบต์) → เกินตอบ `400` `the request's body must not exceed 2 MB` (ไม่ใช่ `413`)
 
@@ -149,13 +147,15 @@
 
 ทุก collection ใช้ `_id` เป็น ObjectID ที่ MongoDB สร้างให้ · `player_id` (string) เป็นฟิลด์แยกต่างหาก ใช้เป็นกุญแจของผู้เล่น (upsert / ค้นหา)
 
-| collection | 1 document =    | ฟิลด์หลัก (ชนิด)                                                                                                                                                                                                                                                                                     | index                                                                                    |
-| ---------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `players`  | ผู้เล่น 1 คน       | `_id` (ObjectID) · `player_id` (string) · `guest` (bool) · `first_seen` (date) · `last_seen` (date) · `platform` (string) · `version` (string · เวอร์ชันเกม) · `consent` (bool)                                                                                                                    | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์ · `POST /register` insert ตอนไม่พบ · พบแล้วอัปเดต `last_seen`) |
-| `events`   | event 1 แถว     | `_id` (ObjectID) · `player_id` (string) · `session_id` (string) · `file` (string) · `timestamp` (string) · `ch` (int) · `day` (int) · `data` (object) · `received_at` (date · เวลาเซิร์ฟเวอร์)                                                                                                             | `{player_id, timestamp}` · `{file}`                                                             |
-| `saves`    | เซฟล่าสุดของ 1 คน | `_id` (ObjectID) · `player_id` (string · UUID) · `search_field` (object: `version` int · `chapter` int · `day` int · `save_at` date · `play_time` int · `ending` string · `money` int · `reputation` int · `rank_level` int) · `raw` (**string** · เซฟทั้งก้อน) · `update_at` (date · เวลาเซิร์ฟเวอร์) | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์) · `{chapter, day}` ยังไม่ทำ |
+| collection | 1 document =    | ฟิลด์หลัก (ชนิด)                                                                                                                                                                                                                                                                                     | index                                                                                                                     |
+| ---------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `players`  | ผู้เล่น 1 คน       | `_id` (ObjectID) · `player_id` (string) · `guest` (bool) · `first_seen` (date) · `last_seen` (date) · `consent` (bool)                                                                                                                                                                           | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์ · `POST /register` insert ตอนไม่พบ · พบแล้วอัปเดต `last_seen`) |
+| `events`   | event 1 แถว     | `_id` (ObjectID) · `player_id` (string) · `session_id` (string) · `version` (string · เวอร์ชันเกม) · `platform` (string) · `file` (string) · `timestamp` (string) · `ch` (int) · `day` (int) · `data` (object) · `received_at` (date · เวลาเซิร์ฟเวอร์)                                               | `{player_id, timestamp}` · `{file}`                                                                                       |
+| `saves`    | เซฟล่าสุดของ 1 คน | `_id` (ObjectID) · `player_id` (string · UUID) · `search_field` (object: `version` int · `chapter` int · `day` int · `save_at` date · `play_time` int · `ending` string · `money` int · `reputation` int · `rank_level` int) · `raw` (**string** · เซฟทั้งก้อน) · `update_at` (date · เวลาเซิร์ฟเวอร์) | `player_id_unique` = `{player_id}` unique (สร้างตอนเริ่มเซิร์ฟเวอร์) · `{chapter, day}` ยังไม่ทำ                                  |
 
 > upsert `players` / `saves` ด้วย filter `{player_id: <id>}` (ไม่ใช้ `_id`) · `players` กับ `saves` ผูกกันด้วย `player_id`
+>
+> `players` เก็บแค่ตัวตน (ไม่มี `platform` / `version`) · เวอร์ชันและแพลตฟอร์มอยู่ที่ `events` ที่เดียว → "ตอนนี้เล่นบนอะไร" = ดู event ล่าสุดของผู้เล่น · `saves` ยังเป็น 1 คน 1 อัน ถ้า user ID เดียวกันเข้าจากเว็บและเดสก์ท็อป เซฟจะทับกัน (ตัวหลังสุดชนะ)
 >
 > เก็บเซฟเป็น `raw` ทั้งก้อน ไม่แปลงเป็น struct ทุกฟิลด์ เพื่อให้เกมเปลี่ยนรูปแบบเซฟ (v12, v13 …) ได้โดยไม่ต้องแก้ Go ทุกครั้ง · struct ที่ใช้จริงอยู่ `crud/saves_dto.go` (`Save` · `SearchField` เก็บลง Mongo · `SaveReqBody` อ่านเฉพาะฟิลด์ที่ต้องดึง)
 >
@@ -178,19 +178,19 @@
 
 ## 6. สถานะสาขา `backend` ตอนนี้ (5 ธ.ค.)
 
-| ส่วน             | มีแล้ว                                                                                                                                                                                        | ยังขาด                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| โครงเซิร์ฟเวอร์    | `main.go` · graceful shutdown · `Router` (GET/POST/…) · ต่อ Mongo · สร้าง collection `saves`/`players`/`events` ถ้ายังไม่มี (ไม่ล้มถ้ามีแล้ว) · `GET /health` → `200 ok`                               | `Ping` หลังต่อ                                                                                       |
-| `/save/{id}`    | `POST` ตรวจ UUID + parse `saved_at` → upsert (`raw` + `search_field`) · `GET` คืน JSON เดิม · unique index `player_id_unique` · `saved_at` ผิดรูปตอบ `400` · `MaxBytesReader` 2 MB                                                                 | index `{chapter, day}`           |
-| `/register`     | `POST` ตรวจ UUID · platform · version · consent → หา `players` ด้วย `player_id` → ไม่พบ insert (`first_seen`=`last_seen`) · พบแล้วอัปเดต `last_seen` · ตอบ `201` ทั้งคู่ · unique index `player_id_unique` | `last_seen` ยังไม่อัปเดตจาก `/log` (รอทำ) · `api_test/register.hurl`: ครั้งแรก `201` → id ซ้ำ `201` → เคส `400` (id ไม่ใช่ UUID · platform · consent · JSON พัง) |
-| `/log/{id}`     | —                                                                                                                                                                                           | ทั้ง endpoint · upsert `players` · index ของ `events`                                                |
-| response helper | `crud/util.go`: `writeResponse` (text) · `writeErrorResponse` (text + log) · `writeJSONResponse` (marshal `any`) · `writeRawJSONResponse` (string ที่เป็น JSON อยู่แล้ว) · `M` = `map[string]any` | —                                                                                                  |
-| ค่าตั้ง            | `GetEnvVar` (`get_env.go`) อ่าน `.env` ก่อน (ตัด `\r`/ช่องว่าง · ข้ามบรรทัดว่าง/`#` · ไม่มีไฟล์ก็ไม่เตือน) แล้ว fallback `os.Getenv` (โฮสต์ใช้ env var) · พอร์ตจาก `PORT` ถ้าไม่มีใช้ `8081` (`DEFAULT_PORT`) · ต้องมี `MONGODB_URI`                                                                                                                                                         | `GAME_TOKEN` · `ALLOW_ORIGIN` (ไว้ทำพร้อม CORS / token) |
-| เว็บ             | —                                                                                                                                                                                           | **CORS** (`OPTIONS` + `Access-Control-Allow-Origin/Headers/Methods`) — ไม่มีแล้วเกมบน itch ยิงไม่ได้     |
-| ความปลอดภัย      | ตรวจ `id` เป็น UUID · `MaxBytesReader` 2 MB (`POST /save`)                                                                                                                                  | `X-Game-Token` · จำกัดอัตรา (ถ้าทำทัน) · `MaxBytesReader` ของ `/log` (256 KB)                                              |
-| เวลา            | `ReadHeaderTimeout` 5 วิ · Read/Write 15 วิ · Idle 30 วิ                                                                                                                                       | —                                                                                                  |
-| บั๊กเล็ก           | `set` ตอบ 400 ถูกแล้ว (ใช้ `writeErrorResponse`) · `get` มี `return` หลัง id ผิดรูปแล้ว · `go mod tidy` แล้ว (ตัด `mongo-driver` v1 ออกจาก `go.mod`/`go.sum`) · `get` เช็ก error ด้วย `errors.Is(err, mongo.ErrNoDocuments)`                                                                                                             | —                                      |
-| ทดสอบ           | `api_test/save_data.hurl`: GET 404 → POST 201 → GET 200 → POST ซ้ำ (ค่าใหม่) 201 → GET 200 (บล็อก `[Asserts]` เทียบค่าใหม่ ยัง comment ไว้)                                                          | เปิด `[Asserts]` · เคส `/log` · token ผิด · id ผิดรูป · body ใหญ่เกิน 2 MB · `saved_at` ผิดรูป (ควรได้ 400)                                    |
+| ส่วน             | มีแล้ว                                                                                                                                                                                                             | ยังขาด                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| โครงเซิร์ฟเวอร์    | `main.go` · graceful shutdown · `Router` (GET/POST/…) · ต่อ Mongo · สร้าง collection `saves`/`players`/`events` ถ้ายังไม่มี (ไม่ล้มถ้ามีแล้ว) · `GET /health` → `200 ok`                                                    | `Ping` หลังต่อ                                                                                                                                 |
+| `/save/{id}`    | `POST` ตรวจ UUID + parse `saved_at` → upsert (`raw` + `search_field`) · `GET` คืน JSON เดิม · unique index `player_id_unique` · `saved_at` ผิดรูปตอบ `400` · `MaxBytesReader` 2 MB                                   | index `{chapter, day}`                                                                                                                       |
+| `/register`     | `POST` ตรวจ UUID · consent (ไม่รับ platform/version แล้ว) → หา `players` ด้วย `player_id` → ไม่พบ insert (`first_seen`=`last_seen`) · พบแล้วอัปเดต `last_seen` · ตอบ `201` ทั้งคู่ · unique index `player_id_unique`        | `last_seen` ยังไม่อัปเดตจาก `/log` (รอทำ) · `api_test/register.hurl`: ครั้งแรก `201` → id ซ้ำ `201` → เคส `400` (id ไม่ใช่ UUID · consent · JSON พัง) |
+| `/log/{id}`     | —                                                                                                                                                                                                                | ทั้ง endpoint · upsert `players` · index ของ `events`                                                                                          |
+| response helper | `crud/util.go`: `writeResponse` (text) · `writeErrorResponse` (text + log) · `writeJSONResponse` (marshal `any`) · `writeRawJSONResponse` (string ที่เป็น JSON อยู่แล้ว) · `M` = `map[string]any`                      | —                                                                                                                                            |
+| ค่าตั้ง            | `GetEnvVar` (`get_env.go`) อ่าน `.env` ก่อน (ตัด `\r`/ช่องว่าง · ข้ามบรรทัดว่าง/`#` · ไม่มีไฟล์ก็ไม่เตือน) แล้ว fallback `os.Getenv` (โฮสต์ใช้ env var) · พอร์ตจาก `PORT` ถ้าไม่มีใช้ `8081` (`DEFAULT_PORT`) · ต้องมี `MONGODB_URI`     | `GAME_TOKEN` · `ALLOW_ORIGIN` (ไว้ทำพร้อม CORS / token)                                                                                        |
+| เว็บ             | —                                                                                                                                                                                                                | **CORS** (`OPTIONS` + `Access-Control-Allow-Origin/Headers/Methods`) — ไม่มีแล้วเกมบน itch ยิงไม่ได้                                               |
+| ความปลอดภัย      | ตรวจ `id` เป็น UUID · `MaxBytesReader` 2 MB (`POST /save`)                                                                                                                                                        | `X-Game-Token` · จำกัดอัตรา (ถ้าทำทัน) · `MaxBytesReader` ของ `/log` (256 KB)                                                                    |
+| เวลา            | `ReadHeaderTimeout` 5 วิ · Read/Write 15 วิ · Idle 30 วิ                                                                                                                                                            | —                                                                                                                                            |
+| บั๊กเล็ก           | `set` ตอบ 400 ถูกแล้ว (ใช้ `writeErrorResponse`) · `get` มี `return` หลัง id ผิดรูปแล้ว · `go mod tidy` แล้ว (ตัด `mongo-driver` v1 ออกจาก `go.mod`/`go.sum`) · `get` เช็ก error ด้วย `errors.Is(err, mongo.ErrNoDocuments)` | —                                                                                                                                            |
+| ทดสอบ           | `api_test/save_data.hurl`: GET 404 → POST 201 → GET 200 → POST ซ้ำ (ค่าใหม่) 201 → GET 200 (บล็อก `[Asserts]` เทียบค่าใหม่ ยัง comment ไว้)                                                                               | เปิด `[Asserts]` · เคส `/log` · token ผิด · id ผิดรูป · body ใหญ่เกิน 2 MB · `saved_at` ผิดรูป (ควรได้ 400)                                           |
 
 ## 7. ขึ้นเซิร์ฟเวอร์จริง
 
@@ -215,14 +215,14 @@
 
 ## 9. ลำดับทำ (backend)
 
-| #   | งาน                                                    | ใครทำ              | เสร็จเมื่อ                                                                                                                     |
-| --- | ------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| #   | งาน                                                    | ใครทำ              | เสร็จเมื่อ                                                                                                                                              |
+| --- | ------------------------------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | B1  | แก้ข้อ 6 (env · timeout · บั๊ก · CORS · token) + `/health` | ทีม backend         | hurl ผ่าน · เรียกจากหน้าเว็บอื่นได้ · **ทำแล้ว:** timeout · บั๊ก `set`/`get` · `/health` · env (`\r` · fallback `os.Getenv` · `PORT`) · **เหลือ:** CORS · token |
-| B2  | `/save` เขียน/อ่าน Mongo จริง (`raw` + ฟิลด์ค้นหา)           | ทีม backend         | POST แล้ว GET ได้ของเดิม · **เสร็จ 5 ธ.ค.** (`a34f35b`)                                                                         |
-| B3  | `/log` + `players` upsert + index                      | ทีม backend         | ส่ง 50 แถวเข้าในครั้งเดียว                                                                                                       |
-| B4  | ขึ้น Atlas + โฮสต์                                        | ทีม backend         | URL https ใช้ได้                                                                                                              |
-| B5  | `OnlineLog` + หน้าเข้าเกม ในเกม                          | ทีมเกม (Claude ช่วย) | `online_log_test` ผ่าน                                                                                                       |
-| B6  | ทดสอบบน itch draft · `export_online.py`                | ทั้งทีม               | อาจารย์เห็นข้อมูลของเครื่องทดสอบ                                                                                                  |
+| B2  | `/save` เขียน/อ่าน Mongo จริง (`raw` + ฟิลด์ค้นหา)           | ทีม backend         | POST แล้ว GET ได้ของเดิม · **เสร็จ 5 ธ.ค.** (`a34f35b`)                                                                                                  |
+| B3  | `/log` + `players` upsert + index                      | ทีม backend         | ส่ง 50 แถวเข้าในครั้งเดียว                                                                                                                                |
+| B4  | ขึ้น Atlas + โฮสต์                                        | ทีม backend         | URL https ใช้ได้                                                                                                                                       |
+| B5  | `OnlineLog` + หน้าเข้าเกม ในเกม                          | ทีมเกม (Claude ช่วย) | `online_log_test` ผ่าน                                                                                                                                |
+| B6  | ทดสอบบน itch draft · `export_online.py`                | ทั้งทีม               | อาจารย์เห็นข้อมูลของเครื่องทดสอบ                                                                                                                           |
 
 ## 10. เรื่องที่ต้องตกลงกัน
 
@@ -239,6 +239,7 @@
 | 3 ธ.ค. 2569 | ร่างแรกจากโค้ดสาขา `backend` (`5df0eb6`)                                                                                                                                                                                                                                                                                  |
 | 4 ธ.ค. 2569 | ข้อ 3 ระบุชนิดข้อมูลทุกฟิลด์ (`chapter`/`day` คำนวณจาก `time.shift`) · ข้อ 4 แยก `player_id` ออกจาก `_id`                                                                                                                                                                                                                        |
 | 5 ธ.ค. 2569 | ปรับให้ตรงโค้ด `a34f35b`: `/save` เขียน-อ่าน Mongo จริง (`GET` คืน raw JSON) · ข้อ 3 เพิ่มตารางสถานะตอบกลับ + `saved_at` เป็น RFC 3339 + `id` ต้องเป็น UUID · ข้อ 4 โครง `saves` จริง (`search_field` · `raw` เป็น string · index `player_id_unique`) + หมายเหตุย้าย index · ข้อ 6 อัปเดตสถานะ · ข้อ 10 เพิ่มเรื่องรูปแบบ `player_id` / `saved_at` |
-| 6 ธ.ค. 2569 | ข้อ 6/9: ทำ "ค่าตั้ง" เสร็จ — `GetEnvVar` ตัด `\r` · fallback `os.Getenv` · พอร์ตจาก `PORT` (ค่าเริ่มต้น 8081) |
-| 6 ธ.ค. 2569 | ข้อ 3/6: `POST /save` จำกัด body 2 MB (`MaxBytesReader` → `400`) · `saved_at` ผิดรูปตอบ `400` แทน `500` · `go mod tidy` ตัด `mongo-driver` v1 |
-| 6 ธ.ค. 2569 | ข้อ 3/4/6: เพิ่ม `POST /register` (ไม่พบ `player_id` → insert `players` · พบแล้ว → อัปเดต `last_seen` · ตอบ `201` ทั้งคู่ ไม่มี `409`) + unique index `player_id_unique` ของ `players` |
+| 6 ธ.ค. 2569 | ข้อ 6/9: ทำ "ค่าตั้ง" เสร็จ — `GetEnvVar` ตัด `\r` · fallback `os.Getenv` · พอร์ตจาก `PORT` (ค่าเริ่มต้น 8081)                                                                                                                                                                                                                     |
+| 6 ธ.ค. 2569 | ข้อ 3/6: `POST /save` จำกัด body 2 MB (`MaxBytesReader` → `400`) · `saved_at` ผิดรูปตอบ `400` แทน `500` · `go mod tidy` ตัด `mongo-driver` v1                                                                                                                                                                                |
+| 6 ธ.ค. 2569 | ข้อ 3/4/6: เพิ่ม `POST /register` (ไม่พบ `player_id` → insert `players` · พบแล้ว → อัปเดต `last_seen` · ตอบ `201` ทั้งคู่ ไม่มี `409`) + unique index `player_id_unique` ของ `players`                                                                                                                                              |
+| 7 ธ.ค. 2569 | ข้อ 3/4: เปลี่ยน `events[].ts` เป็น `events[].timestamp` · ย้าย `platform` / `version` ออกจาก `POST /register` และ collection `players` ไปเก็บในแต่ละแถวของ `events` (มาจาก body ของ `/log`) เพื่อมีที่เก็บที่เดียว · ลบเคส `400` ของ platform/version · ฝั่งเกม `register_body()` ไม่ส่งสองค่านี้แล้ว                                          |
