@@ -55,10 +55,10 @@ func (p PlayerCRUD) register(w http.ResponseWriter, req *http.Request) {
 	var tooBig *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooBig):
-		writeErrorResponse(w, http.StatusBadRequest, "the request's body must not exceed 4 KB")
+		writeErrorResponse(w, http.StatusBadRequest, "Player CRUD: the request's body must not exceed 4 KB")
 		return
 	case err != nil:
-		writeErrorResponse(w, http.StatusBadRequest, "Read body error: "+err.Error())
+		writeErrorResponse(w, http.StatusBadRequest, "Player CRUD: Read body error: "+err.Error())
 		return
 	}
 
@@ -69,12 +69,12 @@ func (p PlayerCRUD) register(w http.ResponseWriter, req *http.Request) {
 	}
 
 	if _, err := uuid.Parse(body.PlayerId); err != nil {
-		writeErrorResponse(w, http.StatusBadRequest, "Invalid uuid: 'player_id' must be UUID")
+		writeErrorResponse(w, http.StatusBadRequest, "Player CRUD: invalid uuid 'player_id' must be UUID")
 		return
 	}
 	// NOTE: ไม่ยินยอม = เก็บในเครื่องอย่างเดียว ไม่ควรส่งมา → ไม่เก็บข้อมูล
 	if !body.Consent {
-		writeErrorResponse(w, http.StatusBadRequest, "Request Error: consent is required")
+		writeErrorResponse(w, http.StatusBadRequest, "Player CRUD error: consent is required")
 		return
 	}
 

@@ -2,7 +2,7 @@ package crud
 
 import "time"
 
-var platform = []string{"web", "windows", "linux", "macOs"}
+var platform = []string{"web", "windows", "linux", "mac"}
 
 type Event struct {
 	PlayerId   string    `bson:"player_id"`

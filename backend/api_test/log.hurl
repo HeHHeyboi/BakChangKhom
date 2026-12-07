@@ -272,6 +272,41 @@ output: -
 ```
 HTTP 404
 
+# platform ที่เกมส่งจริงทั้ง 4 ค่า (PlayerProfile.platform()) ต้องผ่าน — "mac" เคยถูกปฏิเสธเพราะ list เขียน "macOs"
+POST http://localhost:8081/log/{{player_id}}
+[Options]
+output: -
+```json
+{
+  "session_id": "s-20261208-5e6f",
+  "version": "0.9.6-beta1",
+  "platform": "mac",
+  "events": [
+    { "file": "session", "timestamp": "2026-12-08T08:00:00", "ch": 1, "day": 4, "data": { "kind": "start" } }
+  ]
+}
+```
+HTTP 201
+[Asserts]
+jsonpath "$.inserted" == 1
+
+POST http://localhost:8081/log/{{player_id}}
+[Options]
+output: -
+```json
+{
+  "session_id": "s-20261208-5e6f",
+  "version": "0.9.6-beta1",
+  "platform": "linux",
+  "events": [
+    { "file": "session", "timestamp": "2026-12-08T08:00:01", "ch": 1, "day": 4, "data": { "kind": "start" } }
+  ]
+}
+```
+HTTP 201
+[Asserts]
+jsonpath "$.inserted" == 1
+
 # ผู้เล่นคนเดิม เปิดเกมจากอีกเครื่อง (platform · version · session ใหม่) → รับได้
 # platform / version เป็นของแต่ละชุด log ไม่ใช่ของผู้เล่น
 POST http://localhost:8081/log/{{player_id}}
